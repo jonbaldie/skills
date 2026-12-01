@@ -1,0 +1,6 @@
+interface:
+  display_name: "Specify by User Capabilities"
+  short_description: "Co-author a plain-language user capability specification"
+  default_prompt: "Use $specify-by-user-capabilities to co-author a plain-language specification of the user capabilities that must exist when this work is implemented."
+policy:
+  allow_implicit_invocation: false
