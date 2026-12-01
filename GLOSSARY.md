@@ -100,3 +100,27 @@ _Avoid_: Lesson log, session log
 journeys through the software's supported interface, judged by their observable
 outcomes. Its scope includes which journeys were explored and which areas remain
 unexplored.
+
+## Capability specification
+
+**User capability**: A concrete, observable thing a named Actor can accomplish
+through a system's supported interface, stated in plain language with its
+intended use and checkable outcome. _Avoid_: Sub-capability, feature, user
+story, technical task
+
+**Capability specification**: A self-contained, plain-language specification
+artifact made up of a brief intro and the concrete User capabilities that must
+exist once work is implemented. _Avoid_: Requirements doc, PRD, implementation
+plan
+
+**Actor**: A named role that interacts with a system through its supported
+interface, such as an end user, operator, API caller, or library consumer.
+_Avoid_: Generic "the user", stakeholder
+
+**Preserved capability**: An existing User capability that a change must not
+break, recorded in a Capability specification as a regression target. _Avoid_:
+Regression test, legacy feature
+
+**Solution-first framing**: Describing internal mechanisms, endpoints, or data
+structures before establishing what an Actor will be able to do and observe.
+_Avoid_: Technical requirement

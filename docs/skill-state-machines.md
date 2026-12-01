@@ -15,6 +15,7 @@ set is the same command excluding `skills/in-progress/` and
 | Skills | State carried between actions | Main recovery guard |
 | --- | --- | --- |
 | [bmf](../skills/bmf/SKILL.md) | Source, contract, reference version, derivation ledger and checks | Changed premises invalidate dependent work. A Fit report is an alternate terminal result. |
+| [specify-by-user-capabilities](../skills/specify-by-user-capabilities/SKILL.md) | Subject, grounded repo facts, preservation-only mode, named actors, interfaces, candidate capabilities, return state, content approval and delivery choice | Changed scope, actors, interfaces or hard constraints clear content approval and delivery choice and reset preservation-only mode on scope change; explicit content and path approval authorize writing, and a successful write gates saved completion. |
 | [tutor](../skills/in-progress/tutor/SKILL.md) | Mission, chosen beat, pending question and used repair attempt | Restore the checkpoint; understanding does not grant permission to continue. |
 | [to-summary](../skills/to-summary/SKILL.md) | Source snapshot, ordered chunk lineage, hashes and attempts | Rebuild invalid outputs; repeated failure or nonprogress ends as incomplete. |
 | [worked-example](../skills/worked-example/SKILL.md) | Current mechanism and learner response | Trace the unclear decision again or confirm demonstrated understanding. |

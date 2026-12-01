@@ -583,6 +583,26 @@ help UI and API consumers dogfood the same underlying capabilities.
 
 ---
 
+### I want to specify what users will be able to do before building
+
+**The problem.** Telling an implementer what to build without explaining how it
+will be used invites guesswork, over-engineering, and tests that miss the real
+goal.
+
+**The fix.** [`specify-by-user-capabilities`](./skills/specify-by-user-capabilities/SKILL.md)
+co-authors a plain-language specification whose core is the concrete,
+verifiable user capabilities that must exist once the work is implemented. It
+challenges solution-first framing, grills you in focused rounds to settle
+ambiguities, and stops at the approved specification so an implementer or
+tester has a clear target.
+
+```text
+/specify-by-user-capabilities
+/specify-by-user-capabilities Export paid invoices as CSV
+```
+
+---
+
 ### I need to find what a spec hasn't thought of yet
 
 **The problem.** Specs read as complete until someone starts building them. The
