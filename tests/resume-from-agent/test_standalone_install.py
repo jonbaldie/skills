@@ -105,6 +105,8 @@ class StandaloneInstallTests(unittest.TestCase):
                 {"type": "event_msg", "payload": {"type": "user_message", "message": goal}},
                 {"type": "response_item", "payload": {"type": "message", "role": "user",
                     "content": [{"type": "input_text", "text": goal}]}},
+                {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec",
+                    "input": '{"command": "ls"}'}},
                 {"type": "event_msg", "payload": {"type": "agent_message", "message": reply}},
                 {"type": "response_item", "payload": {"type": "message", "role": "assistant",
                     "content": [{"type": "output_text", "text": reply}]}},
@@ -116,6 +118,8 @@ class StandaloneInstallTests(unittest.TestCase):
                 self.assertIn(goal, text)
                 self.assertIn(reply, text)
                 self.assertIn("turn_aborted: interrupted", text)
+                self.assertIn("## Tools used", text)
+                self.assertIn("exec (1)", text)
                 self.assertIn(f"session_id: {sid}\n", text)
                 self.assertIn(f"cwd: {project}\n", text)
                 self.assertIn(str(rollout), text)
