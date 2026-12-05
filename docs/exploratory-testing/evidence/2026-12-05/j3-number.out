@@ -1,0 +1,71 @@
+# Pull request brief
+provider: github
+source: gh
+url: https://github.com/jonbaldie/skills/pull/163
+number: 163
+repo: jonbaldie/skills
+host: github.com
+title: Page PR collections in extract-pr.py and report gaps
+state: open
+draft: false
+author: jonbaldie
+base: main
+head: fleet/worktree-skills-159
+head_sha: 76356a57cad03d58f51a701bec96e37328125815
+
+## Goal
+
+Closes #159
+
+## What was wrong
+
+Every API fetcher in `resume-from-pr/scripts/extract-pr.py` requested each PR collection once. Each request returned only the provider's first page, which is 30 items on GitHub and 20 on GitLab. GitHub returns issue comments oldest first, so on a 45-comment PR the brief lost the newest 15 comments. `## Ending` then reported `comment 30` as where the work stopped. If a collection request failed, for example with a 403, the fetcher treated it as an empty list and said nothing.
+
+**Root cause, confirmed with a fake transport:** no fetcher sent a page-size parameter or followed the next page. The request log showed one request per collection, with no parameters.
+
+## Change
+
+- **`http_collection(url, headers, paging, name) -> Collection`**, next to `http_json`. It follows pages until the collection is complete or a per-collection cap is reached (`MAX_COLLECTION_PAGES = 10`). It never raises. On a failed request or when the cap is hit, it returns the items fetched so far plus a note.
+- **`Paging`** describes how each provider pages a collection:
+  - GitHub: `per_page=100`, follows the `Link` header.
+  - GitLab: `per_page=100`, follows the `Link` header.
+  - Gitea: `limit=50`, follows the `Link` header.
+  - Bitbucket Cloud: `pagelen=50`, follows the `next` field.
+  - Bitbucket Server: `limit=100`, follows `isLastPage`/`nextPageStart`.
+  - Azure: follows `x-ms-continuationtoken`.
+- **`http_request`** returns the response body and response headers, so the `Link` header can be read. `http_json` is now a thin wrapper around it, and its callers behave as before.
+- **`Brief.notes`** holds those notes, and `render` prints them under `## Missing data`, so a partial brief says it is partial. `SKILL.md` tells the resuming agent to read those collections on the host.
+- **All local `get_list`/`values` closures and inline collection `try` blocks are gone.** That includes the GitHub combined-status fetch and GitLab's unpaged `/changes`, which now go through the same function.
+
+## Departures from the issue's criteria
+
+- **Azure sends no page-size parameter.** Microsoft's 7.1 docs for [PR threads](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-threads/list?view=azure-devops-rest-7.1) and [PR statuses](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-statuses/list?view=azure-devops-rest-7.1) document none, and I did not want to invent one. The Azure test checks that a continuation token is followed and that `api-version` is kept.
+- **`http_collection` takes an extra `name` argument**, so a note can name the collection that failed.
+
+## Tests
+
+`CollectionPagingTests` uses a fake `http_request` that pages the way each provider does. It covers:
+- the 45-comment GitHub PR, which now ends on `comment 45`;
+- paging for GitHub, GitLab, Gitea, Bitbucket Cloud, Bitbucket Server and Azure;
+- the page-cap note in the rendered brief;
+- a 403 on one collection, which is named under `## Missing data` whi…
+
+## Linked issues
+- #159
+
+## Commits
+- 76356a5 Page PR collections in extract-pr.py and report gaps
+
+## Files in play
+- skills/resume-from-pr/SKILL.md (+3/-0)
+- skills/resume-from-pr/scripts/extract-pr.py (+247/-129)
+- tests/resume-from-pr/test_extract_pr.py (+270/-0)
+
+## Checks
+- installer: success — https://github.com/jonbaldie/skills/actions/runs/36866213012/job/110382243552
+
+## Ending
+76356a5 Page PR collections in extract-pr.py and report gaps
+
+## Resume instruction
+Continue the interrupted work from this brief. Do not summarise and wait. Ground against the live workspace, then act.

@@ -1,0 +1,296 @@
+sync start 2026-12-05T02:36:32Z
+project=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync home=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home
+===== sync-first =====
+time=2026-12-05T02:36:32Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/skills/sync-jonbaldie-skills/scripts/sync-skills.sh /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync
+exit=0
+----- output -----
+Fetching mattpocock/skills...
+Fetching jonbaldie/skills...
+Installing mattpocock/skills...
+  installed setup-pre-commit
+  installed git-guardrails-claude-code
+  installed scaffold-exercises
+  installed migrate-to-shoehorn
+  installed research
+  installed domain-modeling
+  installed wayfinder
+  installed setup-matt-pocock-skills
+  installed diagnosing-bugs
+  installed code-review
+  installed to-tickets
+  installed ask-matt
+  installed wizard
+  installed improve-codebase-architecture
+  installed to-spec
+  installed codebase-design
+  installed triage
+  installed prototype
+  installed pr
+  installed grill-with-docs
+  installed retro
+  installed implement
+  installed implement-spec
+  installed tdd
+  installed writing-for-agents
+  installed wait-what
+  installed handoff
+  installed to-questionnaire
+  installed teach
+  installed grill-me
+  installed grilling
+Installing jonbaldie/skills...
+  installed options
+  installed ship-pr
+  installed deintrovert-tests
+  installed access-boundary-testing
+  installed hill-climbing
+  installed resume-from-agent
+  installed failure-recovery-testing
+  installed bmf
+  installed resume-from-pr
+  installed finding-bugs
+  installed finding-seams
+  installed resume-from-pi
+  installed resume-from-codex
+  installed resume-from-opencode
+  installed perffuzz
+  installed worked-example
+  installed resume-from-claude
+  installed specify-by-user-capabilities
+  installed load-capacity-testing
+  installed seeking-performance
+  installed promote-fork-pr-upstream
+  installed walk-the-spec
+  installed to-summary
+  installed mutation-testing
+  installed exploratory-testing
+  installed user-journeys
+  installed sync-jonbaldie-skills
+  installed land-the-plane
+  installed scale-test-impact-analysis
+mattpocock/skills commit: 72188b29f453b07d5759c56e303e1542cb1cea92
+jonbaldie/skills commit: b04a20ff648ea69166a93226ce550ed200ff40ea
+Canonical destination: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync/.agents/skills
+
+===== after first sync =====
+skills_count 60
+has_tutor False
+has_ship_spec False
+notes_kept keep me
+manifest_exists True
+manifest_head
+# mattpocock/skills 72188b29f453b07d5759c56e303e1542cb1cea92
+# jonbaldie/skills b04a20ff648ea69166a93226ce550ed200ff40ea
+access-boundary-testing
+ask-matt
+manifest_sha256 893210a37a7394c87e059003733dea73def4453334b7d16d6a791211c7bc9117
+options_symlink False
+manifest_before=893210a37a7394c87e059003733dea73def4453334b7d16d6a791211c7bc9117
+===== sync-repeat =====
+time=2026-12-05T02:36:53Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/skills/sync-jonbaldie-skills/scripts/sync-skills.sh /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync
+exit=0
+----- output -----
+Fetching mattpocock/skills...
+Fetching jonbaldie/skills...
+Installing mattpocock/skills...
+  installed setup-pre-commit
+  installed git-guardrails-claude-code
+  installed scaffold-exercises
+  installed migrate-to-shoehorn
+  installed research
+  installed domain-modeling
+  installed wayfinder
+  installed setup-matt-pocock-skills
+  installed diagnosing-bugs
+  installed code-review
+  installed to-tickets
+  installed ask-matt
+  installed wizard
+  installed improve-codebase-architecture
+  installed to-spec
+  installed codebase-design
+  installed triage
+  installed prototype
+  installed pr
+  installed grill-with-docs
+  installed retro
+  installed implement
+  installed implement-spec
+  installed tdd
+  installed writing-for-agents
+  installed wait-what
+  installed handoff
+  installed to-questionnaire
+  installed teach
+  installed grill-me
+  installed grilling
+Installing jonbaldie/skills...
+  installed options
+  installed ship-pr
+  installed deintrovert-tests
+  installed access-boundary-testing
+  installed hill-climbing
+  installed resume-from-agent
+  installed failure-recovery-testing
+  installed bmf
+  installed resume-from-pr
+  installed finding-bugs
+  installed finding-seams
+  installed resume-from-pi
+  installed resume-from-codex
+  installed resume-from-opencode
+  installed perffuzz
+  installed worked-example
+  installed resume-from-claude
+  installed specify-by-user-capabilities
+  installed load-capacity-testing
+  installed seeking-performance
+  installed promote-fork-pr-upstream
+  installed walk-the-spec
+  installed to-summary
+  installed mutation-testing
+  installed exploratory-testing
+  installed user-journeys
+  installed sync-jonbaldie-skills
+  installed land-the-plane
+  installed scale-test-impact-analysis
+mattpocock/skills commit: 72188b29f453b07d5759c56e303e1542cb1cea92
+jonbaldie/skills commit: b04a20ff648ea69166a93226ce550ed200ff40ea
+Canonical destination: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync/.agents/skills
+
+===== after repeat sync =====
+stale_gone True
+local_skill_remains True
+notes_kept keep me
+has_tutor False
+manifest_sha_after_repeat 893210a37a7394c87e059003733dea73def4453334b7d16d6a791211c7bc9117
+manifest_after=893210a37a7394c87e059003733dea73def4453334b7d16d6a791211c7bc9117
+===== copy-without-manifest =====
+time=2026-12-05T02:37:12Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/skills/sync-jonbaldie-skills/scripts/copy-to-skill-dirs.sh /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-nomanifest /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+exit=1
+----- output -----
+error: managed-skill manifest is missing; run sync-skills.sh first
+
+===== copy-cursor-path =====
+time=2026-12-05T02:37:12Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/skills/sync-jonbaldie-skills/scripts/copy-to-skill-dirs.sh /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+exit=0
+----- output -----
+  copied access-boundary-testing -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied ask-matt -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied bmf -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied code-review -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied codebase-design -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied deintrovert-tests -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied diagnosing-bugs -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied domain-modeling -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied exploratory-testing -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied failure-recovery-testing -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied finding-bugs -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied finding-seams -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied git-guardrails-claude-code -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied grill-me -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied grill-with-docs -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied grilling -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied handoff -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied hill-climbing -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied implement -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied implement-spec -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied improve-codebase-architecture -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied land-the-plane -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied load-capacity-testing -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied migrate-to-shoehorn -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied mutation-testing -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied options -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied perffuzz -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied pr -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied promote-fork-pr-upstream -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied prototype -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied research -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied resume-from-agent -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied resume-from-claude -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied resume-from-codex -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied resume-from-opencode -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied resume-from-pi -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied resume-from-pr -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied retro -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied scaffold-exercises -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied scale-test-impact-analysis -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied seeking-performance -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied setup-matt-pocock-skills -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied setup-pre-commit -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied ship-pr -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied specify-by-user-capabilities -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied sync-jonbaldie-skills -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied tdd -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied teach -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied to-questionnaire -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied to-spec -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied to-summary -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied to-tickets -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied triage -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied user-journeys -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied wait-what -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied walk-the-spec -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied wayfinder -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied wizard -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied worked-example -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+  copied writing-for-agents -> /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+Additional destination: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills
+
+===== cursor path copy =====
+exists True
+count 61
+symlinks none
+bytes_match True
+local_skill_not_copied True
+manifest_copied True
+===== copy-agent-cursor =====
+time=2026-12-05T02:37:21Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/skills/sync-jonbaldie-skills/scripts/copy-to-skill-dirs.sh /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync --agent cursor
+exit=0
+----- output -----
+Already canonical: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync/.agents/skills
+
+cursor_home_still True
+===== copy-symlink-dest =====
+time=2026-12-05T02:37:21Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/skills/sync-jonbaldie-skills/scripts/copy-to-skill-dirs.sh /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/skills-link
+exit=0
+----- output -----
+Already canonical: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync/.agents/skills
+
+link_still_symlink True
+canonical_options_still_file True
+===== copy-unknown-agent =====
+time=2026-12-05T02:37:21Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/skills/sync-jonbaldie-skills/scripts/copy-to-skill-dirs.sh /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync --agent not-an-agent /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync-home/.cursor/skills-other
+exit=1
+----- output -----
+error: unknown agent: not-an-agent (supported: codex, claude-code, opencode, pi, cursor, gemini, universal)
+
+other_created False
+===== sync-missing-prereq =====
+time=2026-12-05T02:37:21Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/skills/sync-jonbaldie-skills/scripts/sync-skills.sh /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-sync
+exit=128
+----- output -----
+Fetching mattpocock/skills...
+fatal: repository '/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/missing-mattpocock' does not exist
+
+manifest_sha_after_failure 893210a37a7394c87e059003733dea73def4453334b7d16d6a791211c7bc9117
+manifest_after_success 893210a37a7394c87e059003733dea73def4453334b7d16d6a791211c7bc9117
+manifest_unchanged True
+local_skill_remains True
+journey1 sync done

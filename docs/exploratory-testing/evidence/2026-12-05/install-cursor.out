@@ -1,0 +1,31 @@
+Installing to: Cursor
+Installing jonbaldie/skills...
+  installed access-boundary-testing
+  installed bmf
+  installed deintrovert-tests
+  installed exploratory-testing
+  installed failure-recovery-testing
+  installed finding-bugs
+  installed finding-seams
+  installed hill-climbing
+  installed land-the-plane
+  installed load-capacity-testing
+  installed mutation-testing
+  installed options
+  installed perffuzz
+  installed promote-fork-pr-upstream
+  installed resume-from-agent
+  installed resume-from-claude
+  installed resume-from-codex
+  installed resume-from-opencode
+  installed resume-from-pi
+  installed resume-from-pr
+  installed scale-test-impact-analysis
+  installed seeking-performance
+  installed ship-pr
+  installed sync-jonbaldie-skills
+  installed to-summary
+  installed user-journeys
+  installed walk-the-spec
+  installed worked-example
+Done. Skills installed for this project.

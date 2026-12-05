@@ -1,0 +1,5 @@
+cleanup final 2026-12-05T02:51:37Z
+scratch=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG
+scratch_absent=true
+no owned background processes were registered
+early cleanup.log remains the start-of-pass record and is not this absence check

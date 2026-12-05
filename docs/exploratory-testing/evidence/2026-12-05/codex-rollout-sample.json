@@ -1,0 +1,8 @@
+{
+  "sample": 100,
+  "response_item_user": 100,
+  "event_msg_user_message": 0,
+  "event_user_without_response_item_user": 0,
+  "custom_tool_call": 96,
+  "function_call": 78
+}

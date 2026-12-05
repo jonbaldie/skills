@@ -1,0 +1,51 @@
+# Pull request brief
+provider: github
+source: gh
+url: https://github.com/jonbaldie/skills/pull/183
+number: 183
+repo: jonbaldie/skills
+host: github.com
+title: Document Cloud Agent setup for the skills installer
+state: open
+draft: true
+author: jonbaldie
+base: main
+head: cursor/cloud-agent-notes-1e80
+head_sha: 6390e1795dee1e0ea3787a1d965fd407334ce2ee
+
+## Goal
+
+<!-- CURSOR_AGENT_PR_BODY_BEGIN -->
+## Summary
+
+Adds Cloud Agent notes to `AGENTS.md` for this Bash installer and skill collection.
+
+- Install `shellcheck`, `rsync`, and `pytest` before lint or tests.
+- Point at the existing CI syntax and `shellcheck` commands in `.github/workflows/installer-tests.yml`.
+- `tests/run-all.sh` is the suite. `tests/install-ship-spec.sh` skips on Linux because it also requires macOS `sandbox-exec`.
+- A project install with `--agent cursor` writes shipped skills to `.agents/skills/<name>/SKILL.md`.
+
+## Testing
+
+- `bash -n` and `shellcheck -e SC2016` matched the CI file set.
+- `tests/run-all.sh`: 11 passed, 1 skipped (`install-ship-spec.sh`), 0 failed. Pytest: 162 passed.
+- From an empty directory, `install.sh --project --agent cursor --yes --without-prereqs` installed 23 shipped skills, including `worked-example`, and left `in-progress` and `deprecated` out.
+- A fresh Cloud Agent booted from draft build `bld-20261006-70a6cce6-44c9-4d9b-a8ad-7499eca66e05` and repeated those checks successfully. `pytest` resolved to `/usr/local/bin/pytest`.
+<!-- CURSOR_AGENT_PR_BODY_END -->
+
+<div><a href="https://cursor.com/agents/bc-3d3047b7-6511-4070-8039-af9d07081e80?cursor_ref=pr_footer&cursor_cta=open_in_web"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cursor.com/assets/images/open-in-web-dark.png"><source media="(prefers-color-scheme: light)" srcset="https://cursor.com/assets/images/open-in-web-light.png"><img alt="Open in Web" width="114" height="28" src="https://cursor.com/assets/images/open-in-web-dark.png"></picture></a>&nbsp;<a href="https://cursor.com/background-agent?bcId=bc-3d3047b7-6511-4070-8039-af9d07081e80&cursor_ref=pr_footer&cursor_cta=open_in_cursor"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cursor.com/assets/images/open-in-cursor-dark.png"><source media="(prefers-color-scheme: light)" srcset="https://cursor.com/assets/images/open-in-cursor-light.png"><img alt="Open in Cursor" width="131" height="28" src="https://cursor.com/assets/images/open-in-cursor-dark.png"></picture></a>&nbsp;</div>
+
+## Commits
+- 6390e17 Document Cloud Agent setup for the skills installer.
+
+## Files in play
+- AGENTS.md (+9/-0)
+
+## Checks
+- installer: success — https://github.com/jonbaldie/skills/actions/runs/37536995542/job/112520428080
+
+## Ending
+Draft — work still in flight.
+
+## Resume instruction
+Continue the interrupted work from this brief. Do not summarise and wait. Ground against the live workspace, then act.

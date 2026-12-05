@@ -1,0 +1,3 @@
+
+--- stderr ---
+GitHub: failed to fetch pull/merge request https://github.com/jonbaldie/skills/pull/999999: fetch_github_gh: gh failed: GraphQL: Could not resolve to a PullRequest with the number of 999999. (repository.pullRequest); fetch_github_api: HTTP 404 for https://api.github.com/repos/jonbaldie/skills/pulls/999999: {"message":"Not Found","documentation_url":"https://docs.github.com/rest/pulls/pulls#get-a-pull-request","status":"404"}; fetch_git: no matching PR ref (for private GitHub repositories set GH_TOKEN or GITHUB_TOKEN)
