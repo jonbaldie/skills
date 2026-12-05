@@ -658,6 +658,39 @@ class ExtractSessionTests(unittest.TestCase):
             self.assertIn("agent: codex", out)
             self.assertIn("## Ending\nturn_aborted: interrupted", out)
 
+    def test_codex_rollout_counts_custom_tool_calls_without_sibling(self):
+        # Direct parser + render: this is the isolated (no-sibling)
+        # fallback path, bypassing sibling delegation.
+        with tempfile.TemporaryDirectory() as tmp:
+            rollout = Path(tmp) / "rollout-custom.jsonl"
+            rows = [
+                {"type": "session_meta", "payload": {"id": "sid-custom", "cwd": "/ws"}},
+                {"type": "response_item", "payload": {"type": "message", "role": "user",
+                    "content": [{"type": "input_text", "text": "Do the work"}]}},
+                {"type": "response_item", "payload": {"type": "function_call",
+                    "name": "read_file", "arguments": '{"file_path": "src/a.py"}'}},
+                {"type": "response_item", "payload": {"type": "custom_tool_call",
+                    "name": "exec", "input": '{"command": "ls"}'}},
+                {"type": "response_item", "payload": {"type": "custom_tool_call",
+                    "name": "apply_patch", "input": "*** Add File: src/b.py\n+hi"}},
+                {"type": "response_item", "payload": {"type": "custom_tool_call_output",
+                    "output": "ok"}},
+                {"type": "response_item", "payload": {"type": "message", "role": "assistant",
+                    "content": [{"type": "output_text", "text": "Done"}]}},
+                {"type": "event_msg", "payload": {"type": "turn_aborted", "reason": "interrupted"}},
+            ]
+            rollout.write_text("".join(json.dumps(r) + "\n" for r in rows))
+            brief = self.mod._codex_rollout_brief(rollout, session_id="sid-custom")
+            out = self.mod.render_brief(brief)
+            tools = out.split("## Tools used")[1].split("##")[0]
+            self.assertIn("- read_file (1)", tools)
+            self.assertIn("- exec (1)", tools)
+            self.assertIn("- apply_patch (1)", tools)
+            files = out.split("## Files in play")[1].split("##")[0]
+            self.assertIn("- src/a.py (1)", files)
+            self.assertIn("- src/b.py (1)", files)
+            self.assertIn("turn_aborted: interrupted", out)
+
     def test_path_agent_mismatch_fails_nonzero(self):
         with tempfile.TemporaryDirectory() as tmp:
             db_path = Path(tmp) / "state.db"

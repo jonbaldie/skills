@@ -2527,7 +2527,17 @@ def _codex_rollout_brief(path: Path, session_id: str | None = None) -> Brief:
                 if file_path:
                     files[file_path] += 1
             continue
-        elif ptype == "function_call_output":
+        elif ptype == "custom_tool_call":
+            name = str(payload.get("name") or "tool")
+            tools[name] += 1
+            blob = payload.get("input")
+            if isinstance(blob, (dict, list)):
+                blob = json.dumps(blob)
+            elif blob is None:
+                blob = ""
+            files.update(paths_from_tool_text(str(blob)))
+            continue
+        elif ptype in ("function_call_output", "custom_tool_call_output"):
             continue
 
         role = payload.get("role")
