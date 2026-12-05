@@ -1,0 +1,140 @@
+journey1 start 2026-12-05T02:35:08Z
+commit=74033ad724770181680be079f4ecfefd544ff7de
+project=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-project
+home=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-home
+===== install-cursor =====
+time=2026-12-05T02:35:08Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-project
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/install.sh --project --agent cursor --without-prereqs --yes
+exit=0
+----- output -----
+Installing to: Cursor
+Installing jonbaldie/skills...
+  installed access-boundary-testing
+  installed bmf
+  installed deintrovert-tests
+  installed exploratory-testing
+  installed failure-recovery-testing
+  installed finding-bugs
+  installed finding-seams
+  installed hill-climbing
+  installed land-the-plane
+  installed load-capacity-testing
+  installed mutation-testing
+  installed options
+  installed perffuzz
+  installed promote-fork-pr-upstream
+  installed resume-from-agent
+  installed resume-from-claude
+  installed resume-from-codex
+  installed resume-from-opencode
+  installed resume-from-pi
+  installed resume-from-pr
+  installed scale-test-impact-analysis
+  installed seeking-performance
+  installed ship-pr
+  installed sync-jonbaldie-skills
+  installed to-summary
+  installed user-journeys
+  installed walk-the-spec
+  installed worked-example
+Done. Skills installed for this project.
+
+===== lasting effects after install =====
+skills_dir_exists True
+installed_count 28
+installed access-boundary-testing bmf deintrovert-tests exploratory-testing failure-recovery-testing finding-bugs finding-seams hill-climbing land-the-plane load-capacity-testing mutation-testing options perffuzz promote-fork-pr-upstream resume-from-agent resume-from-claude resume-from-codex resume-from-opencode resume-from-pi resume-from-pr scale-test-impact-analysis seeking-performance ship-pr sync-jonbaldie-skills to-summary user-journeys walk-the-spec worked-example
+has_tutor False
+has_ship_spec False
+cursor_skills_exists False
+options_is_symlink False
+options_dir_is_symlink False
+options_bytes_match True
+symlinked_entries none
+project_readme_untouched True
+===== install-invalid-agent =====
+time=2026-12-05T02:35:15Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-invalid
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/install.sh --project --agent not-an-agent --without-prereqs --yes
+exit=1
+----- output -----
+Unsupported agent: not-an-agent
+Supported: codex, claude-code, opencode, pi, cursor, gemini, universal
+
+invalid_project_agents False
+===== install-filtered =====
+time=2026-12-05T02:35:15Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-invalid
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/install.sh --project --agent cursor --without-prereqs --yes --skill options --skill resume-from-agent
+exit=0
+----- output -----
+Installing to: Cursor
+Installing jonbaldie/skills...
+  installed options
+  installed resume-from-agent
+Done. Skills installed for this project.
+
+===== install-filtered-repeat =====
+time=2026-12-05T02:35:15Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-invalid
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/install.sh --project --agent cursor --without-prereqs --yes --skill options --skill resume-from-agent
+exit=0
+----- output -----
+Installing to: Cursor
+Installing jonbaldie/skills...
+  installed options
+  installed resume-from-agent
+Done. Skills installed for this project.
+
+===== filtered install =====
+names ['options', 'resume-from-agent']
+options_readable True bytes 665
+sentinel_written True
+===== install-global-cursor =====
+time=2026-12-05T02:35:16Z
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-project
+cmd: /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/install.sh --global --agent cursor --without-prereqs --yes
+exit=0
+----- output -----
+Installing to: Cursor
+Installing jonbaldie/skills...
+  installed access-boundary-testing
+  installed bmf
+  installed deintrovert-tests
+  installed exploratory-testing
+  installed failure-recovery-testing
+  installed finding-bugs
+  installed finding-seams
+  installed hill-climbing
+  installed land-the-plane
+  installed load-capacity-testing
+  installed mutation-testing
+  installed options
+  installed perffuzz
+  installed promote-fork-pr-upstream
+  installed resume-from-agent
+  installed resume-from-claude
+  installed resume-from-codex
+  installed resume-from-opencode
+  installed resume-from-pi
+  installed resume-from-pr
+  installed scale-test-impact-analysis
+  installed seeking-performance
+  installed ship-pr
+  installed sync-jonbaldie-skills
+  installed to-summary
+  installed user-journeys
+  installed walk-the-spec
+  installed worked-example
+Done. Skills installed under /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j1-home/.agents/skills (and agent paths as needed).
+
+===== global cursor install =====
+agents_count 28
+cursor_exists False
+has_tutor False
+has_ship_spec False
+copied 28
+cursor_symlinks none
+cursor_copy_independent True
+cursor_copy_matches_pre_edit True
+journey1 install phase done

@@ -1,0 +1,3 @@
+
+--- stderr ---
+CLI: gh failed: no pull requests found for branch "main"; API: GitHub: no open pull request for branch 'main' on github.com. Pass a PR/MR URL.

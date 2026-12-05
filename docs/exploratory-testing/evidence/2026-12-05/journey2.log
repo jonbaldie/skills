@@ -1,0 +1,150 @@
+journey2 start home=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-home project=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project
+===== j2-install =====
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project
+cmd=/Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/install.sh --project --agent pi --without-prereqs --yes --skill resume-from-agent
+exit=0
+----- output -----
+Installing to: Pi
+Installing jonbaldie/skills...
+  installed resume-from-agent
+Done. Skills installed for this project.
+pi_entry_is_symlink=True
+installed_script_exists=True
+canonical_script_exists=True
+sibling_codex_installed=False
+bytes_match_through_pi=True
+===== j2-latest =====
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project/.pi/skills/resume-from-agent/scripts/extract-session.py --cwd /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project
+exit=0
+----- output -----
+# codex session brief
+agent: codex
+session_id: 11111111-2222-3333-4444-555555555555
+path: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-home/.codex/sessions/2026/12/01/rollout-2026-12-01T12-00-00-11111111-2222-3333-4444-555555555555.jsonl
+mtime: 2023-11-14T22:15:00
+cwd: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project
+git_branch: fix-invoice
+
+## Discovery notes
+- Close runner-up: pi id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee (100s apart). Pass the agent name to force it.
+- Selected codex over 1 other match(es).
+
+## Tools used
+- apply_patch (1)
+
+## Files in play
+- src/invoice.py (1)
+
+## Ending
+turn_aborted: interrupted
+
+## Resume instruction
+Continue the interrupted work from this brief. Do not summarise and wait. Ground against the live workspace, then act.
+===== j2-list =====
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project/.pi/skills/resume-from-agent/scripts/extract-session.py --cwd /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project --list
+exit=0
+----- output -----
+# Session candidates (best match first, then newest)
+
+1. codex  id=11111111-2222-3333-4444-555555555555  mtime=2023-11-14T22:15:00 cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project path=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-home/.codex/sessions/2026/12/01/rollout-2026-12-01T12-00-00-11111111-2222-3333-4444-555555555555.jsonl
+2. pi  id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee  mtime=2023-11-14T22:13:20 cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project path=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-home/.pi/agent/sessions/--Users-jonathanbaldie-.fleet-events-scratch-7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff-et.WkiGTG-fixtures-j2-project--/2026-12-01T10-00-00-000Z_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.jsonl
+===== j2-wrong-id =====
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project/.pi/skills/resume-from-agent/scripts/extract-session.py --cwd /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project does-not-exist
+exit=1
+----- output -----
+
+----- stderr -----
+No sessions found for cwd '/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project' id='does-not-exist'
+Probed: ~/.hermes/state.db, ~/.dirac/data/tasks, ~/.dirac/data/state/taskHistory.json, ~/.local/share/goose/sessions, ~/.cursor/projects, ~/.gemini/tmp, ~/.gemini/history, ~/.gemini/antigravity-cli/conversations, ~/.gemini/antigravity-cli/cache/last_conversations.json, ~/.claude/projects, ~/.pi/agent/sessions, ~/.codex/sessions, ~/.local/share/opencode/opencode.db, (unknown — auggie not observed on this machine)
+===== j2-id-prefix =====
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project/.pi/skills/resume-from-agent/scripts/extract-session.py --cwd /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project 11111111-2222
+exit=0
+----- output -----
+# codex session brief
+agent: codex
+session_id: 11111111-2222-3333-4444-555555555555
+path: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-home/.codex/sessions/2026/12/01/rollout-2026-12-01T12-00-00-11111111-2222-3333-4444-555555555555.jsonl
+mtime: 2023-11-14T22:15:00
+cwd: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project
+git_branch: fix-invoice
+
+## Tools used
+- apply_patch (1)
+
+## Files in play
+- src/invoice.py (1)
+
+## Ending
+turn_aborted: interrupted
+
+## Resume instruction
+Continue the interrupted work from this brief. Do not summarise and wait. Ground against the live workspace, then act.
+===== j2-explicit-path =====
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project/.pi/skills/resume-from-agent/scripts/extract-session.py --path /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-home/.codex/sessions/2026/12/01/rollout-2026-12-01T12-00-00-11111111-2222-3333-4444-555555555555.jsonl
+exit=0
+----- output -----
+# codex session brief
+agent: codex
+session_id: 11111111-2222-3333-4444-555555555555
+path: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-home/.codex/sessions/2026/12/01/rollout-2026-12-01T12-00-00-11111111-2222-3333-4444-555555555555.jsonl
+mtime: 2023-11-14T22:15:00
+cwd: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project
+git_branch: fix-invoice
+
+## Tools used
+- apply_patch (1)
+
+## Files in play
+- src/invoice.py (1)
+
+## Ending
+turn_aborted: interrupted
+
+## Resume instruction
+Continue the interrupted work from this brief. Do not summarise and wait. Ground against the live workspace, then act.
+collision_encoding_equal=True left=--Users-jonathanbaldie-.fleet-events-scratch-7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff-et.WkiGTG-fixtures-j2-collide-apps-web-api--
+===== j2-pi-collision =====
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-collide/apps/web-api
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project/.pi/skills/resume-from-agent/scripts/extract-session.py --cwd /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-collide/apps/web-api pi
+exit=0
+----- output -----
+# pi session brief
+agent: pi
+session_id: cccccccc-dddd-eeee-ffff-000000000001
+path: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-home/.pi/agent/sessions/--Users-jonathanbaldie-.fleet-events-scratch-7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff-et.WkiGTG-fixtures-j2-collide-apps-web-api--/2026-12-01T09-00-00-000Z_cccccccc-dddd-eeee-ffff-000000000001.jsonl
+mtime: 2023-11-14T22:18:20
+cwd: /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-collide/apps/web-api
+last_prompt: Fix login for web-api.
+
+## Discovery notes
+- Parsed with generic JSONL fallback.
+
+## Opening goal
+
+### User
+Fix login for web-api.
+
+## Recent turns
+
+### User
+Fix login for web-api.
+
+## Ending
+(no clear ending text — session may have stopped mid-tool)
+
+## Resume instruction
+Continue the interrupted work from this brief. Do not summarise and wait. Ground against the live workspace, then act.
+===== j2-pi-collision-list =====
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-collide/apps/web-api
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-project/.pi/skills/resume-from-agent/scripts/extract-session.py --cwd /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-collide/apps/web-api --agent pi --list
+exit=0
+----- output -----
+# Session candidates (best match first, then newest)
+
+1. pi  id=cccccccc-dddd-eeee-ffff-000000000001  mtime=2023-11-14T22:18:20 cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-collide/apps/web-api path=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j2-home/.pi/agent/sessions/--Users-jonathanbaldie-.fleet-events-scratch-7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff-et.WkiGTG-fixtures-j2-collide-apps-web-api--/2026-12-01T09-00-00-000Z_cccccccc-dddd-eeee-ffff-000000000001.jsonl
+journey2 done

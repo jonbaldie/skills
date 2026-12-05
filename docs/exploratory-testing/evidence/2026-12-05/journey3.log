@@ -1,0 +1,390 @@
+gh_config_linked=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-home/.config/gh
+journey3 start
+===== j3-install =====
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-project
+cmd=/Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills/install.sh --project --agent pi --without-prereqs --yes --skill resume-from-pr
+exit=0
+Installing to: Pi
+Installing jonbaldie/skills...
+  installed resume-from-pr
+Done. Skills installed for this project.
+script_exists=True symlink=True
+===== j3-current-branch =====
+cwd=/Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-project/.pi/skills/resume-from-pr/scripts/extract-pr.py --cwd /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills
+exit=1
+
+----- stderr -----
+CLI: gh failed: no pull requests found for branch "main"; API: GitHub: no open pull request for branch 'main' on github.com. Pass a PR/MR URL.
+===== j3-number =====
+cwd=/Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-project/.pi/skills/resume-from-pr/scripts/extract-pr.py --cwd /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills 163
+exit=0
+# Pull request brief
+provider: github
+source: gh
+url: https://github.com/jonbaldie/skills/pull/163
+number: 163
+repo: jonbaldie/skills
+host: github.com
+title: Page PR collections in extract-pr.py and report gaps
+state: open
+draft: false
+author: jonbaldie
+base: main
+head: fleet/worktree-skills-159
+head_sha: 76356a57cad03d58f51a701bec96e37328125815
+
+## Goal
+
+Closes #159
+
+## What was wrong
+
+Every API fetcher in `resume-from-pr/scripts/extract-pr.py` requested each PR collection once. Each request returned only the provider's first page, which is 30 items on GitHub and 20 on GitLab. GitHub returns issue comments oldest first, so on a 45-comment PR the brief lost the newest 15 comments. `## Ending` then reported `comment 30` as where the work stopped. If a collection request failed, for example with a 403, the fetcher treated it as an empty list and said nothing.
+
+**Root cause, confirmed with a fake transport:** no fetcher sent a page-size parameter or followed the next page. The request log showed one request per collection, with no parameters.
+
+## Change
+
+- **`http_collection(url, headers, paging, name) -> Collection`**, next to `http_json`. It follows pages until the collection is complete or a per-collection cap is reached (`MAX_COLLECTION_PAGES = 10`). It never raises. On a failed request or when the cap is hit, it returns the items fetched so far plus a note.
+- **`Paging`** describes how each provider pages a collection:
+  - GitHub: `per_page=100`, follows the `Link` header.
+  - GitLab: `per_page=100`, follows the `Link` header.
+  - Gitea: `limit=50`, follows the `Link` header.
+  - Bitbucket Cloud: `pagelen=50`, follows the `next` field.
+  - Bitbucket Server: `limit=100`, follows `isLastPage`/`nextPageStart`.
+  - Azure: follows `x-ms-continuationtoken`.
+- **`http_request`** returns the response body and response headers, so the `Link` header can be read. `http_json` is now a thin wrapper around it, and its callers behave as before.
+- **`Brief.notes`** holds those notes, and `render` prints them under `## Missing data`, so a partial brief says it is partial. `SKILL.md` tells the resuming agent to read those collections on the host.
+- **All local `get_list`/`values` closures and inline collection `try` blocks are gone.** That includes the GitHub combined-status fetch and GitLab's unpaged `/changes`, which now go through the same function.
+
+## Departures from the issue's criteria
+
+- **Azure sends no page-size parameter.** Microsoft's 7.1 docs for [PR threads](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-threads/list?view=azure-devops-rest-7.1) and [PR statuses](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-statuses/list?view=azure-devops-rest-7.1) document none, and I did not want to invent one. The Azure test checks that a continuation token is followed and that `api-version` is kept.
+- **`http_collection` takes an extra `name` argument**, so a note can name the collection that failed.
+
+## Tests
+
+`CollectionPagingTests` uses a fake `http_request` that pages the way each provider does. It covers:
+- the 45-comment GitHub PR, which now ends on `comment 45`;
+- paging for GitHub, GitLab, Gitea, Bitbucket Cloud, Bitbucket Server and Azure;
+- the page-cap note in the rendered brief;
+- a 403 on one collection, which is named under `## Missing data` whi…
+
+## Linked issues
+- #159
+
+## Commits
+- 76356a5 Page PR collections in extract-pr.py and report gaps
+
+## Files in play
+- skills/resume-from-pr/SKILL.md (+3/-0)
+- skills/resume-from-pr/scripts/extract-pr.py (+247/-129)
+- tests/resume-from-pr/test_extract_pr.py (+270/-0)
+
+## Checks
+- installer: success — https://github.com/jonbaldie/skills/actions/runs/36866213012/job/110382243552
+
+## Ending
+76356a5 Page PR collections in extract-pr.py and report gaps
+
+## Resume instruction
+Continue the interrupted work from this brief. Do not summarise and wait. Ground against the live workspace, then act.
+===== j3-url =====
+cwd=/Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-project/.pi/skills/resume-from-pr/scripts/extract-pr.py --cwd /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills https://github.com/jonbaldie/skills/pull/163
+exit=0
+# Pull request brief
+provider: github
+source: gh
+url: https://github.com/jonbaldie/skills/pull/163
+number: 163
+repo: jonbaldie/skills
+host: github.com
+title: Page PR collections in extract-pr.py and report gaps
+state: open
+draft: false
+author: jonbaldie
+base: main
+head: fleet/worktree-skills-159
+head_sha: 76356a57cad03d58f51a701bec96e37328125815
+
+## Goal
+
+Closes #159
+
+## What was wrong
+
+Every API fetcher in `resume-from-pr/scripts/extract-pr.py` requested each PR collection once. Each request returned only the provider's first page, which is 30 items on GitHub and 20 on GitLab. GitHub returns issue comments oldest first, so on a 45-comment PR the brief lost the newest 15 comments. `## Ending` then reported `comment 30` as where the work stopped. If a collection request failed, for example with a 403, the fetcher treated it as an empty list and said nothing.
+
+**Root cause, confirmed with a fake transport:** no fetcher sent a page-size parameter or followed the next page. The request log showed one request per collection, with no parameters.
+
+## Change
+
+- **`http_collection(url, headers, paging, name) -> Collection`**, next to `http_json`. It follows pages until the collection is complete or a per-collection cap is reached (`MAX_COLLECTION_PAGES = 10`). It never raises. On a failed request or when the cap is hit, it returns the items fetched so far plus a note.
+- **`Paging`** describes how each provider pages a collection:
+  - GitHub: `per_page=100`, follows the `Link` header.
+  - GitLab: `per_page=100`, follows the `Link` header.
+  - Gitea: `limit=50`, follows the `Link` header.
+  - Bitbucket Cloud: `pagelen=50`, follows the `next` field.
+  - Bitbucket Server: `limit=100`, follows `isLastPage`/`nextPageStart`.
+  - Azure: follows `x-ms-continuationtoken`.
+- **`http_request`** returns the response body and response headers, so the `Link` header can be read. `http_json` is now a thin wrapper around it, and its callers behave as before.
+- **`Brief.notes`** holds those notes, and `render` prints them under `## Missing data`, so a partial brief says it is partial. `SKILL.md` tells the resuming agent to read those collections on the host.
+- **All local `get_list`/`values` closures and inline collection `try` blocks are gone.** That includes the GitHub combined-status fetch and GitLab's unpaged `/changes`, which now go through the same function.
+
+## Departures from the issue's criteria
+
+- **Azure sends no page-size parameter.** Microsoft's 7.1 docs for [PR threads](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-threads/list?view=azure-devops-rest-7.1) and [PR statuses](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-statuses/list?view=azure-devops-rest-7.1) document none, and I did not want to invent one. The Azure test checks that a continuation token is followed and that `api-version` is kept.
+- **`http_collection` takes an extra `name` argument**, so a note can name the collection that failed.
+
+## Tests
+
+`CollectionPagingTests` uses a fake `http_request` that pages the way each provider does. It covers:
+- the 45-comment GitHub PR, which now ends on `comment 45`;
+- paging for GitHub, GitLab, Gitea, Bitbucket Cloud, Bitbucket Server and Azure;
+- the page-cap note in the rendered brief;
+- a 403 on one collection, which is named under `## Missing data` whi…
+
+## Linked issues
+- #159
+
+## Commits
+- 76356a5 Page PR collections in extract-pr.py and report gaps
+
+## Files in play
+- skills/resume-from-pr/SKILL.md (+3/-0)
+- skills/resume-from-pr/scripts/extract-pr.py (+247/-129)
+- tests/resume-from-pr/test_extract_pr.py (+270/-0)
+
+## Checks
+- installer: success — https://github.com/jonbaldie/skills/actions/runs/36866213012/job/110382243552
+
+## Ending
+76356a5 Page PR collections in extract-pr.py and report gaps
+
+## Resume instruction
+Continue the interrupted work from this brief. Do not summarise and wait. Ground against the live workspace, then act.
+===== j3-url-files-punct =====
+cwd=/Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-project/.pi/skills/resume-from-pr/scripts/extract-pr.py --cwd /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills https://github.com/jonbaldie/skills/pull/163/files.
+exit=0
+# Pull request brief
+provider: github
+source: gh
+url: https://github.com/jonbaldie/skills/pull/163
+number: 163
+repo: jonbaldie/skills
+host: github.com
+title: Page PR collections in extract-pr.py and report gaps
+state: open
+draft: false
+author: jonbaldie
+base: main
+head: fleet/worktree-skills-159
+head_sha: 76356a57cad03d58f51a701bec96e37328125815
+
+## Goal
+
+Closes #159
+
+## What was wrong
+
+Every API fetcher in `resume-from-pr/scripts/extract-pr.py` requested each PR collection once. Each request returned only the provider's first page, which is 30 items on GitHub and 20 on GitLab. GitHub returns issue comments oldest first, so on a 45-comment PR the brief lost the newest 15 comments. `## Ending` then reported `comment 30` as where the work stopped. If a collection request failed, for example with a 403, the fetcher treated it as an empty list and said nothing.
+
+**Root cause, confirmed with a fake transport:** no fetcher sent a page-size parameter or followed the next page. The request log showed one request per collection, with no parameters.
+
+## Change
+
+- **`http_collection(url, headers, paging, name) -> Collection`**, next to `http_json`. It follows pages until the collection is complete or a per-collection cap is reached (`MAX_COLLECTION_PAGES = 10`). It never raises. On a failed request or when the cap is hit, it returns the items fetched so far plus a note.
+- **`Paging`** describes how each provider pages a collection:
+  - GitHub: `per_page=100`, follows the `Link` header.
+  - GitLab: `per_page=100`, follows the `Link` header.
+  - Gitea: `limit=50`, follows the `Link` header.
+  - Bitbucket Cloud: `pagelen=50`, follows the `next` field.
+  - Bitbucket Server: `limit=100`, follows `isLastPage`/`nextPageStart`.
+  - Azure: follows `x-ms-continuationtoken`.
+- **`http_request`** returns the response body and response headers, so the `Link` header can be read. `http_json` is now a thin wrapper around it, and its callers behave as before.
+- **`Brief.notes`** holds those notes, and `render` prints them under `## Missing data`, so a partial brief says it is partial. `SKILL.md` tells the resuming agent to read those collections on the host.
+- **All local `get_list`/`values` closures and inline collection `try` blocks are gone.** That includes the GitHub combined-status fetch and GitLab's unpaged `/changes`, which now go through the same function.
+
+## Departures from the issue's criteria
+
+- **Azure sends no page-size parameter.** Microsoft's 7.1 docs for [PR threads](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-threads/list?view=azure-devops-rest-7.1) and [PR statuses](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-statuses/list?view=azure-devops-rest-7.1) document none, and I did not want to invent one. The Azure test checks that a continuation token is followed and that `api-version` is kept.
+- **`http_collection` takes an extra `name` argument**, so a note can name the collection that failed.
+
+## Tests
+
+`CollectionPagingTests` uses a fake `http_request` that pages the way each provider does. It covers:
+- the 45-comment GitHub PR, which now ends on `comment 45`;
+- paging for GitHub, GitLab, Gitea, Bitbucket Cloud, Bitbucket Server and Azure;
+- the page-cap note in the rendered brief;
+- a 403 on one collection, which is named under `## Missing data` whi…
+
+## Linked issues
+- #159
+
+## Commits
+- 76356a5 Page PR collections in extract-pr.py and report gaps
+
+## Files in play
+- skills/resume-from-pr/SKILL.md (+3/-0)
+- skills/resume-from-pr/scripts/extract-pr.py (+247/-129)
+- tests/resume-from-pr/test_extract_pr.py (+270/-0)
+
+## Checks
+- installer: success — https://github.com/jonbaldie/skills/actions/runs/36866213012/job/110382243552
+
+## Ending
+76356a5 Page PR collections in extract-pr.py and report gaps
+
+## Resume instruction
+Continue the interrupted work from this brief. Do not summarise and wait. Ground against the live workspace, then act.
+===== j3-owner-number =====
+cwd=/Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-project/.pi/skills/resume-from-pr/scripts/extract-pr.py --cwd /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills jonbaldie/skills#163
+exit=0
+# Pull request brief
+provider: github
+source: gh
+url: https://github.com/jonbaldie/skills/pull/163
+number: 163
+repo: jonbaldie/skills
+host: github.com
+title: Page PR collections in extract-pr.py and report gaps
+state: open
+draft: false
+author: jonbaldie
+base: main
+head: fleet/worktree-skills-159
+head_sha: 76356a57cad03d58f51a701bec96e37328125815
+
+## Goal
+
+Closes #159
+
+## What was wrong
+
+Every API fetcher in `resume-from-pr/scripts/extract-pr.py` requested each PR collection once. Each request returned only the provider's first page, which is 30 items on GitHub and 20 on GitLab. GitHub returns issue comments oldest first, so on a 45-comment PR the brief lost the newest 15 comments. `## Ending` then reported `comment 30` as where the work stopped. If a collection request failed, for example with a 403, the fetcher treated it as an empty list and said nothing.
+
+**Root cause, confirmed with a fake transport:** no fetcher sent a page-size parameter or followed the next page. The request log showed one request per collection, with no parameters.
+
+## Change
+
+- **`http_collection(url, headers, paging, name) -> Collection`**, next to `http_json`. It follows pages until the collection is complete or a per-collection cap is reached (`MAX_COLLECTION_PAGES = 10`). It never raises. On a failed request or when the cap is hit, it returns the items fetched so far plus a note.
+- **`Paging`** describes how each provider pages a collection:
+  - GitHub: `per_page=100`, follows the `Link` header.
+  - GitLab: `per_page=100`, follows the `Link` header.
+  - Gitea: `limit=50`, follows the `Link` header.
+  - Bitbucket Cloud: `pagelen=50`, follows the `next` field.
+  - Bitbucket Server: `limit=100`, follows `isLastPage`/`nextPageStart`.
+  - Azure: follows `x-ms-continuationtoken`.
+- **`http_request`** returns the response body and response headers, so the `Link` header can be read. `http_json` is now a thin wrapper around it, and its callers behave as before.
+- **`Brief.notes`** holds those notes, and `render` prints them under `## Missing data`, so a partial brief says it is partial. `SKILL.md` tells the resuming agent to read those collections on the host.
+- **All local `get_list`/`values` closures and inline collection `try` blocks are gone.** That includes the GitHub combined-status fetch and GitLab's unpaged `/changes`, which now go through the same function.
+
+## Departures from the issue's criteria
+
+- **Azure sends no page-size parameter.** Microsoft's 7.1 docs for [PR threads](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-threads/list?view=azure-devops-rest-7.1) and [PR statuses](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-statuses/list?view=azure-devops-rest-7.1) document none, and I did not want to invent one. The Azure test checks that a continuation token is followed and that `api-version` is kept.
+- **`http_collection` takes an extra `name` argument**, so a note can name the collection that failed.
+
+## Tests
+
+`CollectionPagingTests` uses a fake `http_request` that pages the way each provider does. It covers:
+- the 45-comment GitHub PR, which now ends on `comment 45`;
+- paging for GitHub, GitLab, Gitea, Bitbucket Cloud, Bitbucket Server and Azure;
+- the page-cap note in the rendered brief;
+- a 403 on one collection, which is named under `## Missing data` whi…
+
+## Linked issues
+- #159
+
+## Commits
+- 76356a5 Page PR collections in extract-pr.py and report gaps
+
+## Files in play
+- skills/resume-from-pr/SKILL.md (+3/-0)
+- skills/resume-from-pr/scripts/extract-pr.py (+247/-129)
+- tests/resume-from-pr/test_extract_pr.py (+270/-0)
+
+## Checks
+- installer: success — https://github.com/jonbaldie/skills/actions/runs/36866213012/job/110382243552
+
+## Ending
+76356a5 Page PR collections in extract-pr.py and report gaps
+
+## Resume instruction
+Continue the interrupted work from this brief. Do not summarise and wait. Ground against the live workspace, then act.
+===== j3-missing =====
+cwd=/Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-project/.pi/skills/resume-from-pr/scripts/extract-pr.py --cwd /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills 999999
+exit=1
+
+----- stderr -----
+GitHub: failed to fetch pull/merge request https://github.com/jonbaldie/skills/pull/999999: fetch_github_gh: gh failed: GraphQL: Could not resolve to a PullRequest with the number of 999999. (repository.pullRequest); fetch_github_api: HTTP 404 for https://api.github.com/repos/jonbaldie/skills/pulls/999999: {"message":"Not Found","documentation_url":"https://docs.github.com/rest/pulls/pulls#get-a-pull-request","status":"404"}; fetch_git: no matching PR ref (for private GitHub repositories set GH_TOKEN or GITHUB_TOKEN)
+===== j3-issue-url =====
+cwd=/Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-project/.pi/skills/resume-from-pr/scripts/extract-pr.py --cwd /Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills https://github.com/jonbaldie/skills/issues/243
+exit=1
+
+----- stderr -----
+Could not parse as a pull/merge request URL: https://github.com/jonbaldie/skills/issues/243
+===== j3-other-cwd =====
+cwd=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-project
+cmd=/opt/homebrew/opt/python@3.14/bin/python3.14 /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-project/.pi/skills/resume-from-pr/scripts/extract-pr.py --cwd /Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG/fixtures/j3-project https://github.com/jonbaldie/skills/pull/183
+exit=0
+# Pull request brief
+provider: github
+source: gh
+url: https://github.com/jonbaldie/skills/pull/183
+number: 183
+repo: jonbaldie/skills
+host: github.com
+title: Document Cloud Agent setup for the skills installer
+state: open
+draft: true
+author: jonbaldie
+base: main
+head: cursor/cloud-agent-notes-1e80
+head_sha: 6390e1795dee1e0ea3787a1d965fd407334ce2ee
+
+## Goal
+
+<!-- CURSOR_AGENT_PR_BODY_BEGIN -->
+## Summary
+
+Adds Cloud Agent notes to `AGENTS.md` for this Bash installer and skill collection.
+
+- Install `shellcheck`, `rsync`, and `pytest` before lint or tests.
+- Point at the existing CI syntax and `shellcheck` commands in `.github/workflows/installer-tests.yml`.
+- `tests/run-all.sh` is the suite. `tests/install-ship-spec.sh` skips on Linux because it also requires macOS `sandbox-exec`.
+- A project install with `--agent cursor` writes shipped skills to `.agents/skills/<name>/SKILL.md`.
+
+## Testing
+
+- `bash -n` and `shellcheck -e SC2016` matched the CI file set.
+- `tests/run-all.sh`: 11 passed, 1 skipped (`install-ship-spec.sh`), 0 failed. Pytest: 162 passed.
+- From an empty directory, `install.sh --project --agent cursor --yes --without-prereqs` installed 23 shipped skills, including `worked-example`, and left `in-progress` and `deprecated` out.
+- A fresh Cloud Agent booted from draft build `bld-20261006-70a6cce6-44c9-4d9b-a8ad-7499eca66e05` and repeated those checks successfully. `pytest` resolved to `/usr/local/bin/pytest`.
+<!-- CURSOR_AGENT_PR_BODY_END -->
+
+<div><a href="https://cursor.com/agents/bc-3d3047b7-6511-4070-8039-af9d07081e80?cursor_ref=pr_footer&cursor_cta=open_in_web"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cursor.com/assets/images/open-in-web-dark.png"><source media="(prefers-color-scheme: light)" srcset="https://cursor.com/assets/images/open-in-web-light.png"><img alt="Open in Web" width="114" height="28" src="https://cursor.com/assets/images/open-in-web-dark.png"></picture></a>&nbsp;<a href="https://cursor.com/background-agent?bcId=bc-3d3047b7-6511-4070-8039-af9d07081e80&cursor_ref=pr_footer&cursor_cta=open_in_cursor"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cursor.com/assets/images/open-in-cursor-dark.png"><source media="(prefers-color-scheme: light)" srcset="https://cursor.com/assets/images/open-in-cursor-light.png"><img alt="Open in Cursor" width="131" height="28" src="https://cursor.com/assets/images/open-in-cursor-dark.png"></picture></a>&nbsp;</div>
+
+## Commits
+- 6390e17 Document Cloud Agent setup for the skills installer.
+
+## Files in play
+- AGENTS.md (+9/-0)
+
+## Checks
+- installer: success — https://github.com/jonbaldie/skills/actions/runs/37536995542/job/112520428080
+
+## Ending
+Draft — work still in flight.
+
+## Resume instruction
+Continue the interrupted work from this brief. Do not summarise and wait. Ground against the live workspace, then act.
+api_exit=0
+{"baseRefName":"main","headRefName":"fleet/worktree-skills-159","headRefOid":"76356a57cad03d58f51a701bec96e37328125815","isDraft":false,"number":163,"state":"OPEN","title":"Page PR collections in extract-pr.py and report gaps","url":"https://github.com/jonbaldie/skills/pull/163"}
+journey3 done

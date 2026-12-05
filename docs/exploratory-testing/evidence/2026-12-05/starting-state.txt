@@ -1,0 +1,13 @@
+date=2026-12-05T02:32:20Z
+commit=74033ad724770181680be079f4ecfefd544ff7de
+branch=main
+status:
+?? .claude/
+?? .coverage
+?? .serena/
+python=Python 3.14.10
+bash=GNU bash, version 3.2.57(1)-release (arm64-apple-darwin25)
+uname=Darwin Jonathans-iMac.local 25.6.0 Darwin Kernel Version 25.6.0: Fri Jul 31 19:18:29 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T8122 arm64
+scratch=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff/et.WkiGTG
+tmpdir=/Users/jonathanbaldie/.fleet/events/scratch/7f59bd63749e536eed6bb7a3a85bbd50fd6ff1e0218e0df76d9a2436f1cff7ff
+cwd=/Users/jonathanbaldie/Code-2/github.com/jonbaldie/skills
