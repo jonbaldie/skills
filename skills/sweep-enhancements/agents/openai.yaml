@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sweep Enhancements"
+  short_description: "Triage open issues, then implement and land ready enhancements"
+  default_prompt: "Use $sweep-enhancements to triage open issues in this repository, then implement and land ready-for-agent enhancements."
+policy:
+  allow_implicit_invocation: false

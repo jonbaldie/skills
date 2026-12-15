@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sweep Bugs"
+  short_description: "Triage open issues, then diagnose and land ready bugs"
+  default_prompt: "Use $sweep-bugs to triage open issues in this repository, then diagnose and land ready-for-agent bugs."
+policy:
+  allow_implicit_invocation: false
