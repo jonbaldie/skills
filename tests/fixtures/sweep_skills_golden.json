@@ -1,0 +1,341 @@
+{
+  "sweep-bugs": {
+    "frontmatter": {
+      "name": "sweep-bugs",
+      "description": "Triage open issues independently, then diagnose and land ready-for-agent bugs.",
+      "argument-hint": "[owner/repo or path]",
+      "disable-model-invocation": true
+    },
+    "openai": {
+      "interface": {
+        "display_name": "Sweep Bugs",
+        "short_description": "Triage open issues, then diagnose and land ready bugs",
+        "default_prompt": "Use $sweep-bugs to triage open issues in this repository, then diagnose and land ready-for-agent bugs."
+      },
+      "policy": {
+        "allow_implicit_invocation": false
+      }
+    },
+    "pseudocode": "repo = user-specified repo, else current git repo, else ask\n\nfor open issues in {repo}\n  /triage {issue} -> decide independently\nend\n\nfor open unblocked bug + ready-for-agent issues in {repo}\n  /diagnosing-bugs {issue} -> /land-the-plane\nend",
+    "workflow": {
+      "initial_state": "Resolve",
+      "defined_states": [
+        "Resolve",
+        "Triage",
+        "Select",
+        "Diagnose",
+        "Land"
+      ],
+      "terminal_states": [
+        "Waiting",
+        "Stopped",
+        "Complete"
+      ],
+      "transitions": [
+        {
+          "state": "Resolve",
+          "event_and_guard": "Target repository is specified or inferred from the current git repository, and access to the repository and issue tracker is verified.",
+          "next_state": "Triage",
+          "action": "`Triage`. Record the repository and read its issue-tracker and triage-label config."
+        },
+        {
+          "state": "Resolve",
+          "event_and_guard": "No repository is specified and the working directory is not a git repository.",
+          "next_state": "Waiting",
+          "action": "`Waiting`. Ask which repository to sweep and wait for the answer."
+        },
+        {
+          "state": "Resolve",
+          "event_and_guard": "Target repository or issue tracker is inaccessible.",
+          "next_state": "Stopped",
+          "action": "`Stopped`. Report the access failure without changing issues or code."
+        },
+        {
+          "state": "Triage",
+          "event_and_guard": "Open issues in scope have not yet been evaluated in this run's `triaged` set.",
+          "next_state": "Triage",
+          "action": "Stay in `Triage`. Run `/triage` independently on the next unvisited open issue (including external PRs only when the repo config marks PRs as a triage surface), add it to `triaged`, and record the outcome."
+        },
+        {
+          "state": "Triage",
+          "event_and_guard": "Every open issue in scope is in `triaged` and at least one open issue carries `bug` and `ready-for-agent` roles (exclusively or with conflicting extra roles).",
+          "next_state": "Select",
+          "action": "`Select`. Build the candidate bug queue using the repo's triage-label mapping, including label-conflicting candidates so `Select` flags them."
+        },
+        {
+          "state": "Triage",
+          "event_and_guard": "Every open issue in scope is in `triaged` and no open issue carries `bug` and `ready-for-agent` roles.",
+          "next_state": "Complete",
+          "action": "`Complete`. Report the triage outcomes and empty bug queue."
+        },
+        {
+          "state": "Select",
+          "event_and_guard": "Repository base branch or working tree cannot be prepared cleanly.",
+          "next_state": "Stopped",
+          "action": "`Stopped`. Report the baseline blocker without modifying other issues."
+        },
+        {
+          "state": "Select",
+          "event_and_guard": "Next unattempted candidate has conflicting category or state roles (such as both `bug` and `enhancement`, or multiple state labels).",
+          "next_state": "Select",
+          "action": "Stay in `Select`. Add it to `attempted`, flag the label conflict on the issue without implementing it, and continue."
+        },
+        {
+          "state": "Select",
+          "event_and_guard": "Next unattempted exclusive `bug` + `ready-for-agent` candidate is blocked by an open dependency or external blocker.",
+          "next_state": "Select",
+          "action": "Stay in `Select`. Defer it as blocked without adding it to `attempted` so it can be re-evaluated if a blocker lands, and continue."
+        },
+        {
+          "state": "Select",
+          "event_and_guard": "Next unattempted exclusive `bug` + `ready-for-agent` candidate is unblocked and a clean base checkout is confirmed.",
+          "next_state": "Diagnose",
+          "action": "`Diagnose`. Add it to `attempted` and start `/diagnosing-bugs` for that issue."
+        },
+        {
+          "state": "Select",
+          "event_and_guard": "No unattempted label-conflicting candidate remains, and no unattempted, unblocked exclusive `bug` + `ready-for-agent` candidate remains.",
+          "next_state": "Complete",
+          "action": "`Complete`. Report every triaged, landed, reclassified, conflicted, blocked, and unverified issue with its exact disposition (sweep completion never claims a blocked or unverified issue landed)."
+        },
+        {
+          "state": "Diagnose",
+          "event_and_guard": "`/diagnosing-bugs` reproduces the bug, isolates the root cause, and verifies a fix with regression tests.",
+          "next_state": "Land",
+          "action": "`Land`. Hand off to [`/land-the-plane`](../land-the-plane/SKILL.md)."
+        },
+        {
+          "state": "Diagnose",
+          "event_and_guard": "Diagnosis shows the issue is already fixed, not reproducible, out of contract, an enhancement, or needs human judgment.",
+          "next_state": "Select",
+          "action": "`Select`. Reclassify the issue (`wontfix`, `needs-info`, `ready-for-human`, or `enhancement`) with evidence, restore a clean working tree, and continue."
+        },
+        {
+          "state": "Diagnose",
+          "event_and_guard": "Diagnosis hits a hard blocker on this issue while the repository baseline stays intact.",
+          "next_state": "Select",
+          "action": "`Select`. Leave the issue open with findings, restore a clean working tree, and continue."
+        },
+        {
+          "state": "Land",
+          "event_and_guard": "[`/land-the-plane`](../land-the-plane/SKILL.md) reaches `Complete` and the merged or synced result is verified.",
+          "next_state": "Select",
+          "action": "`Select`. Record the landed issue, re-check whether closing it unblocked any dependency-blocked bug, and continue."
+        },
+        {
+          "state": "Land",
+          "event_and_guard": "[`/land-the-plane`](../land-the-plane/SKILL.md) ends in `Integrated with failure`.",
+          "next_state": "Stopped",
+          "action": "`Stopped`. Preserve failure evidence, report the failed integration, and stop without touching remaining issues."
+        },
+        {
+          "state": "Land",
+          "event_and_guard": "[`/land-the-plane`](../land-the-plane/SKILL.md) ends in `Stopped` or `Unverified` and the repository baseline remains clean.",
+          "next_state": "Select",
+          "action": "`Select`. Keep the issue open with landing findings and continue to the next eligible bug."
+        },
+        {
+          "state": "Land",
+          "event_and_guard": "[`/land-the-plane`](../land-the-plane/SKILL.md) ends in `Stopped` or `Unverified` and the repository baseline is broken or dirty.",
+          "next_state": "Stopped",
+          "action": "`Stopped`. Report the baseline and landing failure without touching remaining issues."
+        }
+      ]
+    },
+    "rules": [
+      "**Resolve and verify access first.** Use the user-specified repository, else the current git repository. If neither exists, ask and stop in `Waiting`. Verify repository and issue-tracker access before entering `Triage`. Never guess a repository.",
+      "**Decide triage independently without forcing readiness.** Evaluate each open issue in scope at most once per run (`triaged` set) without pausing for approval on clear calls. Keep ambiguous reports in `needs-info`, product or contract calls in `ready-for-human`, and already-fixed or out-of-scope issues closed as `wontfix`.",
+      "**Restrict implementation to exclusive, ready bugs.** Process only open issues carrying `bug` as their sole category role and `ready-for-agent` as their sole state role (per `docs/agents/triage-labels.md` when present). Flag conflicting category or state labels without implementing them. Never implement `enhancement`, `needs-triage`, `needs-info`, `ready-for-human`, or `wontfix` issues during a bug sweep.",
+      "**Prevent re-selection loops and track dependencies.** Record every diagnosed or failed issue in `attempted` so an unchanged blocker is never retried in the same run. Skip dependency-blocked bugs and re-check them only after another landed issue closes a blocker.",
+      "**Isolate each issue and stop on failed integration.** Restore a clean working tree after any reclassified or blocked attempt before selecting the next issue. If [`/land-the-plane`](../land-the-plane/SKILL.md) reports `Integrated with failure`, stop immediately and preserve evidence. Never close an issue as fixed unless its fix landed and verified through [`/land-the-plane`](../land-the-plane/SKILL.md).",
+      "**Report every outcome.** List triage decisions, landed issues with PR or commit links, reclassified issues, label conflicts, and blocked or unlanded issues with exact reasons."
+    ],
+    "relative_links": [
+      "../land-the-plane/SKILL.md"
+    ],
+    "slash_commands": [
+      "/diagnosing-bugs",
+      "/land-the-plane",
+      "/triage"
+    ],
+    "inventory": {
+      "state_carried": "Resolved repository, `triaged` and `attempted` sets, eligible bug queue, blocked candidates and per-issue dispositions",
+      "recovery_guard": "Flag conflicting labels without implementing; reclassify non-reproducible, out-of-contract or human-decision issues and restore a clean working tree; `Integrated with failure` or a dirty/broken baseline stops the sweep."
+    },
+    "in_readme": true
+  },
+  "sweep-enhancements": {
+    "frontmatter": {
+      "name": "sweep-enhancements",
+      "description": "Triage open issues independently, then implement and land ready-for-agent enhancements.",
+      "argument-hint": "[owner/repo or path]",
+      "disable-model-invocation": true
+    },
+    "openai": {
+      "interface": {
+        "display_name": "Sweep Enhancements",
+        "short_description": "Triage open issues, then implement and land ready enhancements",
+        "default_prompt": "Use $sweep-enhancements to triage open issues in this repository, then implement and land ready-for-agent enhancements."
+      },
+      "policy": {
+        "allow_implicit_invocation": false
+      }
+    },
+    "pseudocode": "repo = user-specified repo, else current git repo, else ask\n\nfor open issues in {repo}\n  /triage {issue} -> decide independently\nend\n\nfor open unblocked enhancement + ready-for-agent issues in {repo}\n  verify brief & scope -> /implement (or /tdd + /code-review) -> /land-the-plane\nend",
+    "workflow": {
+      "initial_state": "Resolve",
+      "defined_states": [
+        "Resolve",
+        "Triage",
+        "Select",
+        "Implement",
+        "Land"
+      ],
+      "terminal_states": [
+        "Waiting",
+        "Stopped",
+        "Complete"
+      ],
+      "transitions": [
+        {
+          "state": "Resolve",
+          "event_and_guard": "Target repository is specified or inferred from the current git repository, and access to the repository and issue tracker is verified.",
+          "next_state": "Triage",
+          "action": "`Triage`. Record the repository and read its issue-tracker, triage-label, glossary, and ADR config."
+        },
+        {
+          "state": "Resolve",
+          "event_and_guard": "No repository is specified and the working directory is not a git repository.",
+          "next_state": "Waiting",
+          "action": "`Waiting`. Ask which repository to sweep and wait for the answer."
+        },
+        {
+          "state": "Resolve",
+          "event_and_guard": "Target repository or issue tracker is inaccessible.",
+          "next_state": "Stopped",
+          "action": "`Stopped`. Report the access failure without changing issues or code."
+        },
+        {
+          "state": "Triage",
+          "event_and_guard": "Open issues in scope have not yet been evaluated in this run's `triaged` set.",
+          "next_state": "Triage",
+          "action": "Stay in `Triage`. Run `/triage` independently on the next unvisited open issue (including external PRs only when the repo config marks PRs as a triage surface), add it to `triaged`, and record the outcome."
+        },
+        {
+          "state": "Triage",
+          "event_and_guard": "Every open issue in scope is in `triaged` and at least one open issue carries `enhancement` and `ready-for-agent` roles (exclusively or with conflicting extra roles).",
+          "next_state": "Select",
+          "action": "`Select`. Build the candidate enhancement queue using the repo's triage-label mapping and dependency order, including label-conflicting candidates so `Select` flags them."
+        },
+        {
+          "state": "Triage",
+          "event_and_guard": "Every open issue in scope is in `triaged` and no open issue carries `enhancement` and `ready-for-agent` roles.",
+          "next_state": "Complete",
+          "action": "`Complete`. Report the triage outcomes and empty enhancement queue."
+        },
+        {
+          "state": "Select",
+          "event_and_guard": "Repository base branch or working tree cannot be prepared cleanly.",
+          "next_state": "Stopped",
+          "action": "`Stopped`. Report the baseline blocker without modifying other issues."
+        },
+        {
+          "state": "Select",
+          "event_and_guard": "Next unattempted candidate has conflicting category or state roles (such as both `bug` and `enhancement`, or multiple state labels).",
+          "next_state": "Select",
+          "action": "Stay in `Select`. Add it to `attempted`, flag the label conflict on the issue without implementing it, and continue."
+        },
+        {
+          "state": "Select",
+          "event_and_guard": "Next unattempted exclusive `enhancement` + `ready-for-agent` candidate is blocked by an open dependency or prerequisite issue (evaluated before brief readiness checks).",
+          "next_state": "Select",
+          "action": "Stay in `Select`. Defer it as blocked without adding it to `attempted` so it can be re-evaluated if its blocker lands, and continue."
+        },
+        {
+          "state": "Select",
+          "event_and_guard": "Next unattempted, unblocked exclusive `enhancement` + `ready-for-agent` candidate is already implemented, contradicts an ADR, requires a human product or architecture decision, or has an incomplete agent brief (missing acceptance criteria, touched seams, or out-of-scope boundaries).",
+          "next_state": "Select",
+          "action": "Stay in `Select`. Add it to `attempted`, reclassify to `wontfix`, `ready-for-human`, or `needs-info` with findings, and continue."
+        },
+        {
+          "state": "Select",
+          "event_and_guard": "Next unattempted, unblocked exclusive `enhancement` + `ready-for-agent` candidate passes all readiness checks and sits on a clean base checkout.",
+          "next_state": "Implement",
+          "action": "`Implement`. Add it to `attempted` and start `/implement` (or `/tdd` followed by `/code-review`) for that issue."
+        },
+        {
+          "state": "Select",
+          "event_and_guard": "No unattempted label-conflicting candidate remains, and no unattempted, unblocked exclusive `enhancement` + `ready-for-agent` candidate remains.",
+          "next_state": "Complete",
+          "action": "`Complete`. Report every triaged, landed, reclassified, conflicted, blocked, and unverified issue with its exact disposition (sweep completion never claims a blocked or unverified issue landed)."
+        },
+        {
+          "state": "Implement",
+          "event_and_guard": "Acceptance criteria, negative and boundary tests, golden or regression checks where applicable, full verification suite, and `/code-review` pass within scope.",
+          "next_state": "Land",
+          "action": "`Land`. Hand off to [`/land-the-plane`](../land-the-plane/SKILL.md)."
+        },
+        {
+          "state": "Implement",
+          "event_and_guard": "Implementation uncovers an unresolved product or architecture decision, scope conflict, or missing specification.",
+          "next_state": "Select",
+          "action": "`Select`. Reclassify to `ready-for-human` or `needs-info` with concrete findings, restore a clean working tree, and continue."
+        },
+        {
+          "state": "Implement",
+          "event_and_guard": "Implementation or review hits a hard blocker while the repository baseline stays intact.",
+          "next_state": "Select",
+          "action": "`Select`. Leave the issue open with findings, restore a clean working tree, and continue."
+        },
+        {
+          "state": "Land",
+          "event_and_guard": "[`/land-the-plane`](../land-the-plane/SKILL.md) reaches `Complete` and the merged or synced result is verified.",
+          "next_state": "Select",
+          "action": "`Select`. Record the landed issue, re-check whether closing it unblocked any dependency-blocked enhancement, and continue."
+        },
+        {
+          "state": "Land",
+          "event_and_guard": "[`/land-the-plane`](../land-the-plane/SKILL.md) ends in `Integrated with failure`.",
+          "next_state": "Stopped",
+          "action": "`Stopped`. Preserve failure evidence, report the failed integration, and stop without touching remaining issues."
+        },
+        {
+          "state": "Land",
+          "event_and_guard": "[`/land-the-plane`](../land-the-plane/SKILL.md) ends in `Stopped` or `Unverified` and the repository baseline remains clean.",
+          "next_state": "Select",
+          "action": "`Select`. Keep the issue open with landing findings and continue to the next eligible enhancement."
+        },
+        {
+          "state": "Land",
+          "event_and_guard": "[`/land-the-plane`](../land-the-plane/SKILL.md) ends in `Stopped` or `Unverified` and the repository baseline is broken or dirty.",
+          "next_state": "Stopped",
+          "action": "`Stopped`. Report the baseline and landing failure without touching remaining issues."
+        }
+      ]
+    },
+    "rules": [
+      "**Resolve and verify access first.** Use the user-specified repository, else the current git repository. If neither exists, ask and stop in `Waiting`. Verify repository and issue-tracker access before entering `Triage`. Never guess a repository.",
+      "**Decide triage independently without forcing readiness.** Evaluate each open issue in scope at most once per run (`triaged` set) without pausing for approval on clear calls. Keep ambiguous requests in `needs-info`, product or architecture calls in `ready-for-human`, and already-implemented or out-of-scope issues closed as `wontfix`.",
+      "**Restrict implementation to exclusive, ready, unblocked enhancements.** Process only open issues carrying `enhancement` as their sole category role and `ready-for-agent` as their sole state role (per `docs/agents/triage-labels.md` when present). Flag conflicting category or state labels without implementing them. Respect native issue dependencies and explicit `Blocked by` links. Never implement `bug`, `needs-triage`, `needs-info`, `ready-for-human`, or `wontfix` issues during an enhancement sweep.",
+      "**Verify readiness before coding and prevent re-selection loops.** Rejection checks take precedence over implementation: confirm a complete agent brief (acceptance criteria, touched seams, and out-of-scope boundaries), check `GLOSSARY.md` and `docs/adr/` when present, and confirm the change is not already implemented. Never invent requirements to force an issue forward; reclassify it instead. Record every implemented, reclassified, or failed issue in `attempted` so unchanged candidates are never retried in the same run.",
+      "**Implement test-first within scope.** Delegate to `/implement`, or to `/tdd` followed by `/code-review` when `/implement` is unavailable. Cover both the new capability and negative or boundary cases, plus golden or regression checks where existing outputs or contracts must stay intact.",
+      "**Isolate each issue and stop on failed integration.** Restore a clean working tree after any reclassified or blocked attempt before selecting the next issue. If [`/land-the-plane`](../land-the-plane/SKILL.md) reports `Integrated with failure`, stop immediately and preserve evidence. Never close an issue as done unless its change landed and verified through [`/land-the-plane`](../land-the-plane/SKILL.md).",
+      "**Report every outcome.** List triage decisions, landed issues with PR or commit links, reclassified issues, label conflicts, and blocked or unlanded issues with exact reasons."
+    ],
+    "relative_links": [
+      "../land-the-plane/SKILL.md"
+    ],
+    "slash_commands": [
+      "/code-review",
+      "/implement",
+      "/land-the-plane",
+      "/tdd",
+      "/triage"
+    ],
+    "inventory": {
+      "state_carried": "Resolved repository, `triaged` and `attempted` sets, dependency-ordered enhancement queue, blocked candidates and per-issue dispositions",
+      "recovery_guard": "Check exclusivity, dependencies and complete agent-brief readiness before coding; reclassify missing specs or human decisions and restore a clean working tree; `Integrated with failure` or a dirty/broken baseline stops the sweep."
+    },
+    "in_readme": true
+  }
+}

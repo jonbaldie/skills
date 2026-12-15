@@ -253,6 +253,35 @@ When using the installer's `--skill` filter, select both `land-the-plane` and
 
 ---
 
+### I want to triage open issues and land ready bugs
+
+[`sweep-bugs`](./skills/sweep-bugs/SKILL.md) triages open issues in a target
+repository independently with `/triage`, then diagnoses and lands each
+unblocked, exclusive `bug` + `ready-for-agent` issue through `/diagnosing-bugs`
+and `/land-the-plane`.
+
+```text
+/sweep-bugs
+/sweep-bugs owner/repo
+```
+
+---
+
+### I want to triage open issues and land ready enhancements
+
+[`sweep-enhancements`](./skills/sweep-enhancements/SKILL.md) triages open
+issues in a target repository independently with `/triage`, verifies each
+unblocked, exclusive `enhancement` + `ready-for-agent` issue has an actionable
+brief, and implements and lands it through `/implement` (or `/tdd` +
+`/code-review`) and `/land-the-plane`.
+
+```text
+/sweep-enhancements
+/sweep-enhancements owner/repo
+```
+
+---
+
 ### I finished the work: ship it through a PR
 
 **The problem.** Finished work may still be only a local branch. The last mile
