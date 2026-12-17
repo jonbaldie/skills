@@ -134,6 +134,21 @@ suite names to skip a suite explicitly.
 
 ## Skills
 
+### I want to set up a new repository
+
+[`new-repository`](./skills/new-repository/SKILL.md) helps you choose a layout
+that fits the language, record your coding preferences in `CODING_STANDARDS.md`,
+and give people and agents separate starting points: `README.md` and `AGENTS.md`.
+
+```text
+/new-repository Set up a Go library for parsing invoices. I prefer table-driven tests.
+```
+
+If you install selected skills, include both `--skill new-repository` and
+`--skill writing-readmes` for the README step.
+
+---
+
 ### I want to write a README or model card
 
 [`writing-readmes`](./skills/writing-readmes/SKILL.md) writes or edits READMEs,
