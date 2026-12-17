@@ -18,11 +18,12 @@ may need just one source file.
   `CODING_STANDARDS.md` at the root. Draw from their instructions and standards
   they've adopted. If none are known, ask which standards to follow or whether
   to choose idiomatic defaults. Call delegated choices project conventions.
-  Point to formatter and linter settings for rules they enforce.
-- **Agent entry point.** In a short root `AGENTS.md`, link to
-  `CODING_STANDARDS.md` and say when to read it: before changing code.
-  Keep only shared instructions here. Put specialized guidance beside the
-  code it governs and link to it by task.
+  Include a rule only if it changes how someone implements or checks code.
+  For automated rules, point to the config that enforces them.
+- **Agent entry point.** Make root `AGENTS.md` a short set of task pointers.
+  Start with `Before changing code, read [the coding standards](CODING_STANDARDS.md).`
+  Keep the rules themselves in the linked file. Put specialized guidance beside
+  the code it governs. Add a pointer only when an agent needs help finding it.
 - **Human introduction.** Use [`/writing-readmes`](../writing-readmes/SKILL.md)
   for `README.md`. Write for someone arriving without the conversation: what
   problem does this solve for them, and what can they try or decide first?
@@ -31,9 +32,10 @@ may need just one source file.
 
 ## Check the result
 
-Review the diff and untracked files. Each addition should earn its place beyond
-this session. Replace snapshots with the source or command that answers the
-question. For example, show how to run the tests rather than how many pass today.
+Review the diff and untracked files. Keep only what serves a lasting purpose.
+Give each fact one home. For each line of guidance, ask: would an ordinary file
+move, tool change or test run make it false? Cut file inventories, reports of
+missing tools and test counts. Point to the source or command instead.
 
 Start at `AGENTS.md` with a plausible change. Follow the links and locate the
 applicable rule, the code to change and the check that would catch a mistake.
