@@ -44,6 +44,7 @@ acquiring artificial lifecycle states; find them with
 currently [deintrovert-tests](../skills/deintrovert-tests/SKILL.md),
 [finding-seams](../skills/finding-seams/SKILL.md), [options](../skills/options/SKILL.md),
 [seeking-performance](../skills/seeking-performance/SKILL.md),
-[user-journeys](../skills/user-journeys/SKILL.md), and
-[walk-the-spec](../skills/walk-the-spec/SKILL.md). Evidence labels classify a
-result; labels alone do not define events that move it between states.
+[user-journeys](../skills/user-journeys/SKILL.md),
+[walk-the-spec](../skills/walk-the-spec/SKILL.md), and
+[writing-readmes](../skills/writing-readmes/SKILL.md). Evidence labels classify
+a result; labels alone do not define events that move it between states.
