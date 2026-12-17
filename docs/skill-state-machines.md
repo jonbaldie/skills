@@ -44,6 +44,7 @@ acquiring artificial lifecycle states; find them with
 currently [deintrovert-tests](../skills/deintrovert-tests/SKILL.md),
 [finding-seams](../skills/finding-seams/SKILL.md),
 [new-repository](../skills/new-repository/SKILL.md), [options](../skills/options/SKILL.md),
+[plain-english](../skills/plain-english/SKILL.md),
 [seeking-performance](../skills/seeking-performance/SKILL.md),
 [user-journeys](../skills/user-journeys/SKILL.md),
 [walk-the-spec](../skills/walk-the-spec/SKILL.md), and
