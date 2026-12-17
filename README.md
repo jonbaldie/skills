@@ -134,15 +134,17 @@ suite names to skip a suite explicitly.
 
 ## Skills
 
-### I want to write a README
+### I want to write a README or model card
 
-[`writing-readmes`](./skills/writing-readmes/SKILL.md) writes or revises a
-`README.md` in plain English. It shows readers a useful first result and checks
-that they can follow the instructions. [How we chose the examples](docs/research/writing-readmes.md).
+[`writing-readmes`](./skills/writing-readmes/SKILL.md) writes or edits READMEs,
+model cards, and other front-facing repository docs in plain English. It helps
+readers try a project or decide whether it fits their needs.
+[How we chose the README examples](docs/research/writing-readmes.md).
 
 ```text
 /writing-readmes
 /writing-readmes packages/cli
+/writing-readmes Update the limitations in MODEL_CARD.md
 ```
 
 Name a target or use the one already under discussion.
