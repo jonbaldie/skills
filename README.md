@@ -134,6 +134,21 @@ suite names to skip a suite explicitly.
 
 ## Skills
 
+### I want to write a README
+
+[`writing-readmes`](./skills/writing-readmes/SKILL.md) writes or revises a
+`README.md` in plain English. It shows readers a useful first result and checks
+that they can follow the instructions. [How we chose the examples](docs/research/writing-readmes.md).
+
+```text
+/writing-readmes
+/writing-readmes packages/cli
+```
+
+Name a target or use the one already under discussion.
+
+---
+
 ### I want to understand how something works and why it helps
 
 [`worked-example`](./skills/worked-example/SKILL.md) traces a concrete example
