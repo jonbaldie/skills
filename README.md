@@ -166,6 +166,13 @@ Name a target or use the one already under discussion.
 
 ---
 
+### I want replies in plain English
+
+Use [`/plain-english`](./skills/plain-english/SKILL.md) once. The agent replies
+in plain English for the rest of the conversation or until you ask it to stop.
+
+---
+
 ### I want to understand how something works and why it helps
 
 [`worked-example`](./skills/worked-example/SKILL.md) traces a concrete example
