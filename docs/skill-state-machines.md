@@ -42,7 +42,8 @@ Skills without a workflow table remain procedures or classifiers rather than
 acquiring artificial lifecycle states; find them with
 `find skills -name SKILL.md -exec grep -L '^| State ' {} +`. They are
 currently [deintrovert-tests](../skills/deintrovert-tests/SKILL.md),
-[finding-seams](../skills/finding-seams/SKILL.md), [options](../skills/options/SKILL.md),
+[finding-seams](../skills/finding-seams/SKILL.md),
+[new-repository](../skills/new-repository/SKILL.md), [options](../skills/options/SKILL.md),
 [seeking-performance](../skills/seeking-performance/SKILL.md),
 [user-journeys](../skills/user-journeys/SKILL.md),
 [walk-the-spec](../skills/walk-the-spec/SKILL.md), and
