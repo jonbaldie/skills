@@ -134,6 +134,226 @@ class StandaloneInstallTests(unittest.TestCase):
             assert_brief(run(sys.executable, router, "--cwd", project, "codex"))
             assert_brief(discovered)
 
+    def test_agy_discovery_and_explicit_path_with_and_without_sibling(self):
+        import sqlite3
+        from urllib.parse import quote
+
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            project = Path(tmp) / "project"
+            home.mkdir()
+            project.mkdir()
+            env = dict(os.environ, HOME=str(home), PYTHONDONTWRITEBYTECODE="1")
+            for key in (
+                "CODEX_HOME",
+                "CLAUDE_CONFIG_DIR",
+                "ANTIGRAVITY_APP_DATA_DIR",
+                "ANTIGRAVITY_CONVERSATION_ID",
+                "ANTIGRAVITY_ROOT_CONVERSATION_ID",
+            ):
+                env.pop(key, None)
+
+            def run(*args):
+                result = subprocess.run(
+                    [str(arg) for arg in args], cwd=project, env=env,
+                    capture_output=True, text=True, timeout=30,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                return result.stdout
+
+            def install(skill):
+                run(ROOT / "install.sh", "--agent", "pi", "--without-prereqs",
+                    "--skill", skill)
+
+            install("resume-from-agent")
+            skills = project / ".agents" / "skills"
+            self.assertFalse((skills / "resume-from-agy").exists())
+            router = skills / "resume-from-agent" / "scripts" / "extract-session.py"
+
+            agy_root = home / ".gemini" / "antigravity-cli"
+            sid = "33333333-3333-4333-8333-333333333333"
+            transcript = (
+                agy_root / "brain" / sid / ".system_generated" / "logs" / "transcript.jsonl"
+            )
+            transcript.parent.mkdir(parents=True)
+            goal = "Fix invoice rounding in Antigravity."
+            reply = "Updated billing.py and will run pytest next."
+            rows = [
+                {
+                    "step_index": 0,
+                    "type": "USER_INPUT",
+                    "status": "DONE",
+                    "content": f"<USER_REQUEST>\n{goal}\n</USER_REQUEST>",
+                },
+                {
+                    "step_index": 1,
+                    "type": "PLANNER_RESPONSE",
+                    "status": "DONE",
+                    "model": "gemini-4-neon-high",
+                    "content": reply,
+                    "tool_calls": [
+                        {
+                            "name": "edit_file",
+                            "args": {"Path": json.dumps(str(project / "billing.py"))},
+                        }
+                    ],
+                },
+            ]
+            transcript.write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+            other_ws = Path(tmp) / "other-project"
+            other_ws.mkdir()
+            db_path = agy_root / "conversation_summaries.db"
+            conn = sqlite3.connect(db_path)
+            conn.execute(
+                """
+                CREATE TABLE conversation_summaries (
+                    conversation_id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL DEFAULT '',
+                    workspace_uris TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT '',
+                    parent_conversation_id TEXT NOT NULL DEFAULT '',
+                    nesting_depth INTEGER NOT NULL DEFAULT 0
+                )
+                """
+            )
+            conn.execute(
+                "INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, '', 0)",
+                (
+                    sid,
+                    "Invoice Rounding",
+                    json.dumps(
+                        [
+                            "file://" + quote(str(other_ws), safe="/:"),
+                            "file://" + quote(str(project), safe="/:"),
+                        ]
+                    ),
+                    "CASCADE_RUN_STATUS_IDLE",
+                ),
+            )
+            conn.commit()
+            conn.close()
+
+            def assert_brief(text, expected_cwd=project):
+                self.assertIn("agent: agy\n", text)
+                self.assertIn(f"session_id: {sid}\n", text)
+                self.assertIn("title: Invoice Rounding\n", text)
+                self.assertIn(f"cwd: {expected_cwd}\n", text)
+                self.assertIn(goal, text)
+                self.assertIn(reply, text)
+                self.assertIn("billing.py (1)", text)
+
+            # Without sibling installed: discovery (2nd workspace), --path, and --cwd + --path
+            assert_brief(run(sys.executable, router, "--cwd", project, "agy"), project)
+            assert_brief(run(sys.executable, router, "--path", transcript), other_ws)
+            assert_brief(
+                run(sys.executable, router, "--cwd", project, "--path", transcript),
+                project,
+            )
+
+            # Checkpoint-only transcript, GENERIC-only fallback to DB, malformed type, and blank query
+            chk_sid = "44444444-4444-4444-8444-444444444444"
+            chk_path = (
+                agy_root / "brain" / chk_sid / ".system_generated" / "logs" / "transcript.jsonl"
+            )
+            chk_path.parent.mkdir(parents=True)
+            chk_path.write_text(
+                json.dumps({"type": []})
+                + "\n"
+                + json.dumps(
+                    {
+                        "step_index": 0,
+                        "type": "CHECKPOINT",
+                        "status": "DONE",
+                        "content": "Compaction summary: finish retry tests.",
+                    }
+                )
+                + "\n"
+            )
+            gen_sid = "55555555-5555-4555-8555-555555555555"
+            gen_path = (
+                agy_root / "brain" / gen_sid / ".system_generated" / "logs" / "transcript.jsonl"
+            )
+            gen_path.parent.mkdir(parents=True)
+            gen_path.write_text(
+                json.dumps({"type": []})
+                + "\n"
+                + json.dumps({"step_index": 0, "type": "GENERIC", "status": "DONE"})
+                + "\n"
+            )
+            gen_db = agy_root / "conversations" / f"{gen_sid}.db"
+            gen_db.parent.mkdir(parents=True, exist_ok=True)
+            gconn = sqlite3.connect(gen_db)
+            gconn.execute(
+                "CREATE TABLE trajectory_metadata_blob (id TEXT PRIMARY KEY, data BLOB)"
+            )
+            gconn.execute(
+                "INSERT INTO trajectory_metadata_blob VALUES ('main', ?)",
+                (
+                    (
+                        f"\x0afile://{quote(str(other_ws), safe='/:')}\x00"
+                        f"\x0afile://{quote(str(project), safe='/:')}\x00"
+                    ).encode("utf-8"),
+                ),
+            )
+            gconn.execute(
+                "CREATE TABLE steps (idx INTEGER, step_payload BLOB, task_details BLOB, render_info BLOB)"
+            )
+            gconn.execute(
+                "INSERT INTO steps VALUES (0, ?, NULL, NULL)",
+                (b"Continue the billing project by adding tests for the retry budget.",),
+            )
+            gconn.commit()
+            gconn.close()
+
+            chk_no_sib = run(sys.executable, router, "--path", chk_path)
+            self.assertIn("## Latest compaction checkpoint", chk_no_sib)
+            self.assertIn("Compaction summary: finish retry tests.", chk_no_sib)
+            gen_no_sib = run(sys.executable, router, "--cwd", project, "agy", gen_sid)
+            self.assertIn("Continue the billing project by adding tests", gen_no_sib)
+            db_pref = run(sys.executable, router, "--cwd", project, "--path", gen_db)
+            self.assertIn(f"cwd: {project}\n", db_pref)
+
+            blank = subprocess.run(
+                [sys.executable, str(router), "--cwd", str(project), "   "],
+                cwd=project, env=env, capture_output=True, text=True, timeout=30,
+            )
+            self.assertNotEqual(blank.returncode, 0)
+
+            # With sibling resume-from-agy installed: identical results
+            install("resume-from-agy")
+            assert_brief(run(sys.executable, router, "--cwd", project, "agy"), project)
+            assert_brief(run(sys.executable, router, "--path", transcript), other_ws)
+            assert_brief(
+                run(sys.executable, router, "--cwd", project, "--path", transcript),
+                project,
+            )
+            chk_with_sib = run(sys.executable, router, "--path", chk_path)
+            self.assertIn("Compaction summary: finish retry tests.", chk_with_sib)
+            gen_with_sib = run(sys.executable, router, "--cwd", project, "agy", gen_sid)
+            self.assertIn("Continue the billing project by adding tests", gen_with_sib)
+            tool_sid = "66666666-6666-4666-8666-666666666666"
+            tool_path = (
+                agy_root / "brain" / tool_sid / ".system_generated" / "logs" / "transcript.jsonl"
+            )
+            tool_path.parent.mkdir(parents=True)
+            tool_path.write_text(
+                json.dumps(
+                    {
+                        "step_index": 0,
+                        "type": "PLANNER_RESPONSE",
+                        "status": "DONE",
+                        "tool_calls": [
+                            {"name": "read_file", "args": {"Path": json.dumps(str(project / "app.py"))}}
+                        ],
+                    }
+                )
+                + "\n"
+            )
+            tool_with_sib = run(sys.executable, router, "--path", tool_path)
+            self.assertIn("agent: agy\n", tool_with_sib)
+            self.assertIn("[read_file]", tool_with_sib)
+
 
 if __name__ == "__main__":
     unittest.main()

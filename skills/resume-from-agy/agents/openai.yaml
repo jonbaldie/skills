@@ -1,0 +1,6 @@
+interface:
+  display_name: "Resume from Antigravity"
+  short_description: "Resume interrupted Antigravity (agy) work"
+  default_prompt: "Use $resume-from-agy to continue the interrupted Antigravity session."
+policy:
+  allow_implicit_invocation: false

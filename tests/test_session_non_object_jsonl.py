@@ -10,12 +10,15 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("agent", ["claude", "pi", "codex"])
+@pytest.mark.parametrize("agent", ["claude", "pi", "codex", "agy"])
 @pytest.mark.parametrize("invalid", ["null", "[]", "0", '"x"', "true"])
 def test_cli_skips_non_object_lines(tmp_path, agent, invalid):
     path = tmp_path / "session.jsonl"
     script = ROOT / "skills" / f"resume-from-{agent}" / "scripts" / "extract-session.py"
-    record = '{"type":"user","message":{"content":"hello"}}\n'
+    if agent == "agy":
+        record = '{"step_index":0,"type":"USER_INPUT","content":"<USER_REQUEST>\\nhello\\n</USER_REQUEST>"}\n'
+    else:
+        record = '{"type":"user","message":{"content":"hello"}}\n'
 
     def run(prefix):
         path.write_text(prefix + "\n" + record)
@@ -28,6 +31,8 @@ def test_cli_skips_non_object_lines(tmp_path, agent, invalid):
     assert control.returncode == 0
     assert actual.returncode == 0, actual.stderr
     assert actual.stdout == control.stdout
+    if agent == "agy":
+        assert "hello" in actual.stdout
 
 
 def test_claude_skips_unhashable_type(tmp_path):
@@ -38,6 +43,19 @@ def test_claude_skips_unhashable_type(tmp_path):
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert "hello" in result.stdout
+
+
+def test_agy_skips_unhashable_type(tmp_path):
+    path = tmp_path / "transcript.jsonl"
+    path.write_text(
+        '{"type":[]}\n'
+        '{"step_index":0,"type":"USER_INPUT","content":"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>"}\n'
+    )
+    script = ROOT / "skills/resume-from-agy/scripts/extract-session.py"
+    result = subprocess.run([sys.executable, str(script), "--jsonl", str(path)],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert "hello agy" in result.stdout
 
 
 def test_codex_index_skips_non_objects(tmp_path, monkeypatch):
