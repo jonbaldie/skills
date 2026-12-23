@@ -210,6 +210,7 @@ report on it.
 | Skill | Harness |
 | --- | --- |
 | [`resume-from-agent`](./skills/resume-from-agent/SKILL.md) | **Any known agent** (cross-agent discovery) |
+| [`resume-from-agy`](./skills/resume-from-agy/SKILL.md) | Antigravity (`agy`) |
 | [`resume-from-claude`](./skills/resume-from-claude/SKILL.md) | Claude Code |
 | [`resume-from-pi`](./skills/resume-from-pi/SKILL.md) | Pi |
 | [`resume-from-codex`](./skills/resume-from-codex/SKILL.md) | Codex CLI |
@@ -228,6 +229,11 @@ Pass an id (or agent name for the generic skill) when you need a specific one:
 /resume-from-agent
 /resume-from-agent hermes
 /resume-from-agent goose 20251016_150658
+
+# Antigravity (agy): optional full/partial UUID or title
+/resume-from-agy
+/resume-from-agy dce83fa8
+/resume-from-agy "Sweep Bugs"
 
 # Claude Code: optional full session UUID
 /resume-from-claude

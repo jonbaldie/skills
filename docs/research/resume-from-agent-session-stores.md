@@ -30,7 +30,7 @@ that brief contract and add **cross-agent discovery**.
 | Goose | `goose` | `~/.local/share/goose/sessions/*.jsonl` | Line 0 = meta (`working_dir`, `description`); then role messages with `toolRequest`/`toolResponse` | Meta `working_dir` |
 | Cursor (IDE + agent) | `cursor-agent` | `~/.cursor/projects/<path-as-dashes>/agent-transcripts/<uuid>/<uuid>.jsonl` | JSONL `{role,message.content[]}` with tool_use; trailing `turn_ended` | Project dir encoding of absolute path |
 | Gemini CLI | `gemini` | `~/.gemini/tmp/<slug-or-hash>/chats/session-*.json(l)` | JSONL stream: header + message objects (`type`: user/gemini/info) + `$set` ops; tools in `toolCalls` | `.project_root` file in tmp dir, or `~/.gemini/history/<name>/.project_root` |
-| Antigravity / agy | `agy` | `~/.gemini/antigravity-cli/conversations/<id>.db` | SQLite with **protobuf BLOBs** (`steps.step_payload`, `trajectory_metadata_blob`) | `cache/last_conversations.json` and `cache/projects.json` map cwd → id |
+| Antigravity / agy | `agy` | `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl` (legacy fallback: `conversations/<id>.db`) | JSONL events (`USER_INPUT`, `PLANNER_RESPONSE` with JSON-encoded `tool_calls`, `GENERIC`, `CHECKPOINT`, `SYSTEM_MESSAGE`); legacy SQLite protobuf BLOBs | `conversation_summaries.db` (`workspace_uris`), plus `cache/conversation_metadata.json`, `cache/last_conversations.json`, `cache/projects.json` |
 | Auggie (Augment) | not installed | unknown here | — | — |
 | Aider | present but unused | often `.aider.chat.history.md` in project | Markdown chat log | Path presence |
 
@@ -67,8 +67,11 @@ that brief contract and add **cross-agent discovery**.
 
 ### Antigravity / agy details
 
-- `agy --help` exposes conversation resume flags; binary strings reference Jetski/Antigravity.
-- Conversation DBs are not plain JSON. Best-effort resume = cwd map from cache JSON + printable-string extraction from blobs (lossy). Prefer other agents when they also match.
+- Primary structured transcripts live at `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl` (compact) alongside `transcript_full.jsonl` (full payloads when `truncated_fields` is set). `$ANTIGRAVITY_APP_DATA_DIR` overrides the root; `~/.gemini/antigravity` is the desktop app directory.
+- `conversation_summaries.db` (WAL-mode SQLite; may lack `-shm` when idle, so read-only readers should fall back to `immutable=1` when no `-wal` exists) indexes `conversation_id`, `title`, `workspace_uris` (JSON array of `file://` URIs), `status`, `parent_conversation_id`, and `nesting_depth`.
+- Skip subagents (`parent_conversation_id != ''` or `nesting_depth > 0`) and the active `$ANTIGRAVITY_CONVERSATION_ID` when selecting the latest session for `$PWD`.
+- `USER_INPUT` wraps prompts in `<USER_REQUEST>...</USER_REQUEST>` with slash-command / `<SKILL>` expansions in `<ADDITIONAL_METADATA>`. `PLANNER_RESPONSE.tool_calls[].args` stores argument values as JSON-encoded strings (`Path`, `steps` for `update_steps`).
+- Older conversations without `transcript.jsonl` fall back to `conversations/<id>.db` (best-effort printable string extraction from protobuf BLOBs).
 
 ### Auggie
 

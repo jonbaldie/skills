@@ -313,6 +313,19 @@ def open_sqlite_ro(path: Path) -> sqlite3.Connection:
             raise sqlite3.OperationalError(f"Database changed while copying: {path}")
         conn = sqlite3.connect(copy.resolve().as_uri() + "?mode=ro", uri=True,
                                timeout=15.0, factory=_SnapshotConnection)
+        try:
+            conn.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+        except sqlite3.OperationalError:
+            sqlite3.Connection.close(conn)
+            if copy_wal.exists():
+                raise
+            conn = sqlite3.connect(
+                copy.resolve().as_uri() + "?mode=ro&immutable=1",
+                uri=True,
+                timeout=15.0,
+                factory=_SnapshotConnection,
+            )
+            conn.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
         conn.snapshot_dir = snapshot
     except BaseException:
         snapshot.cleanup()
@@ -384,6 +397,8 @@ class Brief:
     files: Counter[str] = field(default_factory=Counter)
     tools: Counter[str] = field(default_factory=Counter)
     todos: list[str] = field(default_factory=list)
+    steps: list[str] = field(default_factory=list)
+    checkpoint: str | None = None
     opening_users: list[str] = field(default_factory=list)
     recent_turns: list[dict[str, Any]] = field(default_factory=list)
     ending: str | None = None
@@ -422,6 +437,11 @@ def render_brief(brief: Brief) -> str:
         lines.append("## Skills invoked")
         for skill in dict.fromkeys(brief.skills):
             lines.append(f"- {skill}")
+    if brief.steps:
+        lines.append("")
+        lines.append("## Steps")
+        for step in brief.steps:
+            lines.append(f"- {step}")
     if brief.todos:
         lines.append("")
         lines.append("## Todos")
@@ -444,6 +464,10 @@ def render_brief(brief: Brief) -> str:
             lines.append("")
             lines.append("### User")
             lines.append(truncate(text, 1200))
+    if brief.checkpoint:
+        lines.append("")
+        lines.append("## Latest compaction checkpoint")
+        lines.append(truncate(brief.checkpoint, 1800))
     if brief.recent_turns:
         lines.append("")
         lines.append("## Recent turns")
@@ -492,6 +516,8 @@ def brief_from_turns(
     tools: Counter[str] | None = None,
     ending_signals: list[str] | None = None,
     todos: list[str] | None = None,
+    steps: list[str] | None = None,
+    checkpoint: str | None = None,
     notes: list[str] | None = None,
     extras: dict[str, str] | None = None,
 ) -> Brief:
@@ -541,6 +567,8 @@ def brief_from_turns(
         files=files,
         tools=tool_counter,
         todos=todos or [],
+        steps=steps or [],
+        checkpoint=checkpoint,
         opening_users=user_texts[:3],
         recent_turns=recent,
         ending=ending,
@@ -1698,99 +1726,1063 @@ register(
 
 
 # ---------------------------------------------------------------------------
-# Antigravity / agy (best-effort)
+# Antigravity / agy
 # ---------------------------------------------------------------------------
 
 
-def agy_conversations_dir() -> Path:
-    return home() / ".gemini" / "antigravity-cli" / "conversations"
+def agy_app_data_dirs() -> list[Path]:
+    env = os.environ.get("ANTIGRAVITY_APP_DATA_DIR")
+    if env:
+        return [Path(env).expanduser()]
+    candidates = [
+        home() / ".gemini" / "antigravity-cli",
+        home() / ".gemini" / "antigravity",
+    ]
+    existing = [p for p in candidates if p.is_dir()]
+    return existing or [candidates[0]]
 
 
-def agy_cwd_maps() -> dict[str, str]:
-    """cwd -> conversation/cascade id."""
-    mapping: dict[str, str] = {}
+def _agy_uri_to_path(uri: Any) -> str | None:
+    if not isinstance(uri, str) or not uri.strip():
+        return None
+    raw = uri.strip()
+    if raw.startswith("file://"):
+        from urllib.parse import unquote, urlparse
+
+        parsed = urlparse(raw)
+        if parsed.scheme != "file":
+            return None
+        path = unquote(parsed.path)
+        if parsed.netloc and parsed.netloc not in {"", "localhost"}:
+            path = f"//{parsed.netloc}{path}"
+        return path or None
+    if raw.startswith("/"):
+        return raw
+    return None
+
+
+def _agy_parse_workspace_uris(raw: Any) -> list[str]:
+    if isinstance(raw, list):
+        items = raw
+    elif isinstance(raw, str) and raw.strip():
+        decoded = parse_json_maybe(raw)
+        items = decoded if isinstance(decoded, list) else [raw]
+    else:
+        return []
+    out: list[str] = []
+    for item in items:
+        path = _agy_uri_to_path(item)
+        if path:
+            out.append(path)
+    return out
+
+
+def _agy_extract_protobuf_file_uris(blob: bytes) -> list[str]:
+    out: list[str] = []
+
+    def add_uri(raw_bytes: bytes) -> None:
+        decoded = _agy_uri_to_path(raw_bytes.decode("utf-8", errors="ignore"))
+        if decoded and decoded not in out:
+            out.append(decoded)
+
+    def scan_proto(buf: bytes, depth: int = 0) -> bool:
+        if depth > 6 or not buf:
+            return False
+        i = 0
+        n = len(buf)
+        parsed_any = False
+        while i < n:
+            shift = 0
+            key = 0
+            start = i
+            while i < n and shift <= 63:
+                b = buf[i]
+                i += 1
+                key |= (b & 0x7F) << shift
+                if not (b & 0x80):
+                    break
+                shift += 7
+            else:
+                return False
+            wire = key & 7
+            field = key >> 3
+            if field == 0:
+                return False
+            if wire == 0:
+                shift = 0
+                while i < n and shift <= 63:
+                    b = buf[i]
+                    i += 1
+                    if not (b & 0x80):
+                        break
+                    shift += 7
+                else:
+                    return False
+                parsed_any = True
+            elif wire == 1:
+                if i + 8 > n:
+                    return False
+                i += 8
+                parsed_any = True
+            elif wire == 2:
+                shift = 0
+                length = 0
+                while i < n and shift <= 63:
+                    b = buf[i]
+                    i += 1
+                    length |= (b & 0x7F) << shift
+                    if not (b & 0x80):
+                        break
+                    shift += 7
+                else:
+                    return False
+                if i + length > n:
+                    return False
+                chunk = buf[i : i + length]
+                i += length
+                parsed_any = True
+                if chunk.startswith(b"file://"):
+                    add_uri(chunk)
+                elif b"file://" in chunk:
+                    scan_proto(chunk, depth + 1)
+            elif wire == 5:
+                if i + 4 > n:
+                    return False
+                i += 4
+                parsed_any = True
+            else:
+                return False
+            if i == start:
+                return False
+        return parsed_any and i == n
+
+    scan_proto(blob)
+    if not out:
+        for match in re.finditer(
+            rb"file://([^\x00-\x1f\"<>|]+?)(?=(?:[\x00-\x1f\"<>|]|file://|$))",
+            blob,
+        ):
+            add_uri(b"file://" + match.group(1))
+    return out
+
+
+def _agy_merge_record(
+    records: dict[str, dict[str, Any]],
+    cid: str,
+    *,
+    title: str = "",
+    workspaces: list[str] | None = None,
+    status: str = "",
+    is_subagent: bool = False,
+    archived: bool = False,
+) -> None:
+    key = cid.lower()
+    rec = records.setdefault(
+        key,
+        {
+            "session_id": cid,
+            "title": "",
+            "workspaces": [],
+            "status": "",
+            "is_subagent": False,
+            "archived": False,
+        },
+    )
+    if title and not rec["title"]:
+        rec["title"] = title
+    if status and not rec["status"]:
+        rec["status"] = status
+    if is_subagent:
+        rec["is_subagent"] = True
+    if archived:
+        rec["archived"] = True
+    for ws in workspaces or []:
+        if ws and ws not in rec["workspaces"]:
+            rec["workspaces"].append(ws)
+
+
+def _agy_load_metadata(root: Path) -> dict[str, dict[str, Any]]:
+    records: dict[str, dict[str, Any]] = {}
+    archived_ids: set[str] = set()
+    db_path = root / "conversation_summaries.db"
+    if db_path.is_file():
+        try:
+            conn = open_sqlite_ro(db_path)
+        except (OSError, sqlite3.Error):
+            conn = None
+        if conn is not None:
+            try:
+                tables = {
+                    r[0]
+                    for r in conn.execute(
+                        "SELECT name FROM sqlite_master WHERE type IN ('table', 'view')"
+                    )
+                }
+                if "conversations_fts" in tables:
+                    try:
+                        for row in conn.execute(
+                            "SELECT conversation_id FROM conversations_fts "
+                            "WHERE chunk_index = -1 AND archived = 1"
+                        ):
+                            if isinstance(row[0], str) and row[0]:
+                                archived_ids.add(row[0])
+                    except sqlite3.Error:
+                        pass
+                if "conversation_summaries" in tables:
+                    cols = {
+                        r[1]
+                        for r in conn.execute(
+                            "PRAGMA table_info(conversation_summaries)"
+                        )
+                    }
+                    wanted = [
+                        c
+                        for c in (
+                            "conversation_id",
+                            "title",
+                            "workspace_uris",
+                            "status",
+                            "parent_conversation_id",
+                            "nesting_depth",
+                        )
+                        if c in cols
+                    ]
+                    if "conversation_id" in wanted:
+                        for row in conn.execute(
+                            f"SELECT {', '.join(wanted)} FROM conversation_summaries"
+                        ):
+                            cid = row["conversation_id"]
+                            if not isinstance(cid, str) or not cid:
+                                continue
+                            keys = set(row.keys())
+                            parent = (
+                                str(row["parent_conversation_id"] or "").strip()
+                                if "parent_conversation_id" in keys
+                                else ""
+                            )
+                            depth = (
+                                int(row["nesting_depth"] or 0)
+                                if "nesting_depth" in keys
+                                else 0
+                            )
+                            _agy_merge_record(
+                                records,
+                                cid,
+                                title=(row["title"] or "").strip() if "title" in keys else "",
+                                workspaces=(
+                                    _agy_parse_workspace_uris(row["workspace_uris"])
+                                    if "workspace_uris" in keys
+                                    else []
+                                ),
+                                status=(row["status"] or "").strip() if "status" in keys else "",
+                                is_subagent=bool(parent) or depth > 0,
+                            )
+            except sqlite3.Error:
+                pass
+            finally:
+                conn.close()
+
+    meta_json = root / "cache" / "conversation_metadata.json"
+    if meta_json.is_file():
+        try:
+            data = json.loads(meta_json.read_text(errors="replace"))
+        except (OSError, json.JSONDecodeError):
+            data = None
+        convs = data.get("conversations") if isinstance(data, dict) else None
+        if isinstance(convs, dict):
+            for cid, entry in convs.items():
+                if not isinstance(cid, str) or not isinstance(entry, dict):
+                    continue
+                summary = entry.get("summary")
+                if not isinstance(summary, dict):
+                    summary = {}
+                parent = str(
+                    summary.get("ParentConversationID")
+                    or summary.get("parentConversationId")
+                    or ""
+                ).strip()
+                try:
+                    depth = int(
+                        summary.get("NestingDepth")
+                        or summary.get("nestingDepth")
+                        or 0
+                    )
+                except (TypeError, ValueError):
+                    depth = 0
+                _agy_merge_record(
+                    records,
+                    cid,
+                    title=str(summary.get("Title") or "").strip(),
+                    workspaces=_agy_parse_workspace_uris(
+                        summary.get("WorkspaceURIs")
+                    ),
+                    status=str(summary.get("Status") or "").strip(),
+                    is_subagent=bool(parent) or depth > 0,
+                    archived=bool(summary.get("Archived")),
+                )
+
     for rel in (
-        Path(".gemini") / "antigravity-cli" / "cache" / "last_conversations.json",
-        Path(".gemini") / "antigravity-cli" / "cache" / "projects.json",
+        Path("cache") / "last_conversations.json",
+        Path("cache") / "projects.json",
     ):
-        path = home() / rel
-        if not path.is_file():
+        cache_path = root / rel
+        if not cache_path.is_file():
             continue
         try:
-            data = json.loads(path.read_text())
-        except json.JSONDecodeError:
+            data = json.loads(cache_path.read_text(errors="replace"))
+        except (OSError, json.JSONDecodeError):
             continue
         if isinstance(data, dict):
             for k, v in data.items():
-                if isinstance(k, str) and isinstance(v, str):
-                    mapping[resolve_path(k)] = v
-                    mapping[k] = v
-    return mapping
+                if isinstance(k, str) and isinstance(v, str) and v:
+                    _agy_merge_record(records, v, workspaces=[k])
+    for cid in archived_ids:
+        _agy_merge_record(records, cid, archived=True)
+    return records
+
+
+def _agy_active_ids() -> set[str]:
+    ids: set[str] = set()
+    for var in ("ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_ROOT_CONVERSATION_ID"):
+        val = (os.environ.get(var) or "").strip()
+        if val:
+            ids.add(val.lower())
+    return ids
+
+
+def _agy_decode_arg(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    stripped = value.strip()
+    if not stripped:
+        return value
+    try:
+        return json.loads(stripped)
+    except json.JSONDecodeError:
+        return value
+
+
+def _agy_infer_session_id(path: Path) -> str:
+    parts = path.resolve().parts
+    for idx in range(len(parts) - 1, -1, -1):
+        if parts[idx] == "brain" and idx + 1 < len(parts):
+            return parts[idx + 1]
+    return path.stem
+
+
+def _agy_pick_workspace(
+    workspaces: list[str], preferred_cwd: str | None
+) -> str | None:
+    if not workspaces:
+        return None
+    if preferred_cwd:
+        pref_r = resolve_path(preferred_cwd)
+        for ws in workspaces:
+            if ws in {preferred_cwd, pref_r} or resolve_path(ws) == pref_r:
+                return ws
+    return workspaces[0]
+
+
+def _agy_infer_meta_from_jsonl_path(
+    path: Path, preferred_cwd: str | None = None
+) -> dict[str, Any]:
+    resolved = path.resolve()
+    parts = resolved.parts
+    for idx in range(len(parts) - 1, 0, -1):
+        if parts[idx] == "brain" and idx + 1 < len(parts):
+            sid = parts[idx + 1]
+            root = Path(*parts[:idx])
+            configured = agy_app_data_dirs()
+            try:
+                root_r = root.resolve()
+                configured_r = {r.resolve() for r in configured}
+            except OSError:
+                root_r = root
+                configured_r = set()
+            roots = configured if root_r in configured_r else [root]
+            meta_map = _agy_merge_metadata_maps(roots)
+            rec = meta_map.get(sid.lower())
+            if rec:
+                return {
+                    "session_id": sid,
+                    "title": rec.get("title") or None,
+                    "cwd": _agy_pick_workspace(
+                        list(rec.get("workspaces") or []), preferred_cwd
+                    ),
+                    "status": rec.get("status") or None,
+                }
+            return {"session_id": sid}
+    return {}
+
+
+def _agy_clean_user_content(raw: str) -> str:
+    req = re.search(
+        r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>",
+        raw,
+        flags=re.S,
+    )
+    if req:
+        return req.group(1).strip()
+    cleaned = re.sub(
+        r"<ADDITIONAL_METADATA>.*?</ADDITIONAL_METADATA>",
+        "",
+        raw,
+        flags=re.S,
+    )
+    cleaned = re.sub(r"<SKILL>.*?</SKILL>", "", cleaned, flags=re.S)
+    return re.sub(r"</?USER_REQUEST>", "", cleaned).strip()
+
+
+def _agy_as_bytes(val: Any) -> bytes:
+    if isinstance(val, (bytes, bytearray)):
+        return bytes(val)
+    if isinstance(val, memoryview):
+        return val.tobytes()
+    if isinstance(val, str):
+        return val.encode("utf-8", errors="ignore")
+    return b""
+
+
+def _agy_has_valid_tool_call(calls: Any) -> bool:
+    return isinstance(calls, list) and any(
+        isinstance(tc, dict)
+        and isinstance(tc.get("name"), str)
+        and bool(tc["name"].strip())
+        for tc in calls
+    )
+
+
+def _agy_record_is_truncated(obj: dict[str, Any]) -> bool:
+    trunc = obj.get("truncated_fields")
+    return (
+        isinstance(obj.get("step_index"), int)
+        and isinstance(trunc, list)
+        and any(isinstance(f, str) and f in {"content", "tool_calls"} for f in trunc)
+    )
+
+
+def _agy_record_has_content(obj: dict[str, Any]) -> bool:
+    kind = obj.get("type")
+    if not isinstance(kind, str):
+        return False
+    if kind == "USER_INPUT":
+        content = obj.get("content")
+        return isinstance(content, str) and bool(_agy_clean_user_content(content))
+    if kind == "CHECKPOINT":
+        content = obj.get("content")
+        return isinstance(content, str) and bool(content.strip())
+    if kind == "PLANNER_RESPONSE":
+        content = obj.get("content")
+        if isinstance(content, str) and content.strip():
+            return True
+        return _agy_has_valid_tool_call(obj.get("tool_calls"))
+    return False
+
+
+def _agy_db_has_content(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    try:
+        conn = open_sqlite_ro(path)
+    except (OSError, sqlite3.Error):
+        return False
+    try:
+        rows = conn.execute(
+            "SELECT step_payload, task_details, render_info FROM steps ORDER BY idx"
+        )
+        for row in rows:
+            for cell in row:
+                blob = _agy_as_bytes(cell)
+                if not blob:
+                    continue
+                for match in re.findall(rb"[\x20-\x7e]{12,}", blob):
+                    text = match.decode("ascii", errors="ignore").strip()
+                    if text.startswith(("file://", "http")):
+                        continue
+                    if re.fullmatch(r"[A-Za-z0-9+/=_-]{20,}", text):
+                        continue
+                    if len(text) > 40 and " " in text:
+                        return True
+    except sqlite3.Error:
+        return False
+    finally:
+        conn.close()
+    return False
+
+
+def _agy_jsonl_has_content(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    try:
+        if path.stat().st_size == 0:
+            return False
+        truncated_candidates: list[tuple[int, dict[str, Any]]] = []
+        with path.open(errors="replace") as fh:
+            for line_no, line in enumerate(fh):
+                line = line.strip()
+                if not line:
+                    continue
+                obj = parse_json_maybe(line)
+                if not isinstance(obj, dict):
+                    continue
+                kind = obj.get("type")
+                if not isinstance(kind, str) or kind not in {
+                    "USER_INPUT",
+                    "PLANNER_RESPONSE",
+                    "CHECKPOINT",
+                }:
+                    continue
+                if _agy_record_is_truncated(obj):
+                    truncated_candidates.append((line_no, obj))
+                    continue
+                if _agy_record_has_content(obj):
+                    return True
+        if truncated_candidates:
+            needed_steps = {obj["step_index"] for _, obj in truncated_candidates}
+            needed_lines = {line_no for line_no, _ in truncated_candidates}
+            by_line, by_step = _agy_load_full_overrides(
+                path, needed_steps, needed_lines
+            )
+            for line_no, obj in truncated_candidates:
+                resolved = _agy_resolve_full_record(line_no, obj, by_line, by_step)
+                if _agy_record_has_content(resolved):
+                    return True
+    except OSError:
+        return False
+    return False
+
+
+def _agy_merge_metadata_maps(roots: list[Path]) -> dict[str, dict[str, Any]]:
+    merged: dict[str, dict[str, Any]] = {}
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for rec in _agy_load_metadata(root).values():
+            _agy_merge_record(
+                merged,
+                rec.get("session_id") or "",
+                title=rec.get("title") or "",
+                workspaces=list(rec.get("workspaces") or []),
+                status=rec.get("status") or "",
+                is_subagent=bool(rec.get("is_subagent")),
+                archived=bool(rec.get("archived")),
+            )
+    return merged
 
 
 def discover_agy(cwd: str, session_id: str | None) -> list[Candidate]:
-    root = agy_conversations_dir()
-    if not root.is_dir():
+    roots = [r for r in agy_app_data_dirs() if r.is_dir()]
+    if not roots:
         return []
+    query: str | None = None
+    if session_id is not None:
+        query = session_id.strip()
+        if not query:
+            return []
     cwd_r = resolve_path(cwd)
-    cwd_map = agy_cwd_maps()
-    wanted_ids: set[str] = set()
-    if session_id is None:
-        for key, val in cwd_map.items():
-            if resolve_path(key) == cwd_r or key in {cwd, cwd_r}:
-                wanted_ids.add(val)
-        # also scan trajectory_metadata_blob for cwd string — expensive; skip unless empty
-    out: list[Candidate] = []
-    for db in root.glob("*.db"):
-        sid = db.stem
-        match = None
-        if session_id:
-            match = match_session_id(session_id.strip(), sid)
-            if not match:
-                continue
-        elif wanted_ids and sid not in wanted_ids:
-            # brain ids sometimes differ from conversation file names; allow mtime scan of mapped only
-            continue
-        elif not wanted_ids and session_id is None:
-            continue
-        out.append(
-            Candidate(
-                agent="agy",
-                session_id=sid,
-                cwd=cwd_r if sid in wanted_ids or not session_id else None,
-                mtime=db.stat().st_mtime,
-                title=None,
-                path=str(db),
-                match=match,
+    active_ids = _agy_active_ids() if query is None else set()
+    by_id: dict[str, tuple[tuple[int, int, float], Candidate]] = {}
+    meta_map = _agy_merge_metadata_maps(roots)
+
+    for root in roots:
+        disk_by_key: dict[str, dict[str, Any]] = {}
+        brain_dir = root / "brain"
+        if brain_dir.is_dir():
+            for tf in brain_dir.glob("*/.system_generated/logs/transcript.jsonl"):
+                if tf.is_file():
+                    sid = tf.parents[2].name
+                    entry = disk_by_key.setdefault(
+                        sid.lower(), {"jsonl": [], "db": []}
+                    )
+                    entry["jsonl"].append((sid, tf))
+        convs_dir = root / "conversations"
+        if convs_dir.is_dir():
+            for db in convs_dir.glob("*.db"):
+                if db.is_file():
+                    sid = db.stem
+                    entry = disk_by_key.setdefault(
+                        sid.lower(), {"jsonl": [], "db": []}
+                    )
+                    entry["db"].append((sid, db))
+
+        for sid_key in sorted(disk_by_key):
+            entry = disk_by_key[sid_key]
+            jsonl_hits = sorted(
+                entry["jsonl"],
+                key=lambda item: item[1].stat().st_mtime if item[1].is_file() else 0.0,
+                reverse=True,
             )
-        )
-    # If session_id lookup found nothing via name, still try
+            db_hits = sorted(
+                entry["db"],
+                key=lambda item: item[1].stat().st_mtime if item[1].is_file() else 0.0,
+                reverse=True,
+            )
+            usable_jsonl = next(
+                (item for item in jsonl_hits if _agy_jsonl_has_content(item[1])), None
+            )
+            usable_db = next(
+                (item for item in db_hits if _agy_db_has_content(item[1])), None
+            )
+            if usable_jsonl is not None:
+                sid, primary = usable_jsonl
+                fmt = "jsonl"
+                fallback_db = str(usable_db[1]) if usable_db is not None else (str(db_hits[0][1]) if db_hits else "")
+                usable = True
+            elif usable_db is not None:
+                sid, primary = usable_db
+                fmt = "db"
+                fallback_db = ""
+                usable = True
+            elif jsonl_hits:
+                sid, primary = jsonl_hits[0]
+                fmt = "jsonl"
+                fallback_db = str(db_hits[0][1]) if db_hits else ""
+                usable = False
+            elif db_hits:
+                sid, primary = db_hits[0]
+                fmt = "db"
+                fallback_db = ""
+                usable = False
+            else:
+                continue
+            try:
+                file_mtime = primary.stat().st_mtime
+            except OSError:
+                continue
+            rank = (1 if usable else 0, 1 if fmt == "jsonl" else 0, file_mtime)
+            prev = by_id.get(sid_key)
+            if prev is not None and prev[0] >= rank:
+                continue
+            rec = meta_map.get(sid_key) or {}
+            title = rec.get("title") or None
+            workspaces = list(rec.get("workspaces") or [])
+            match = None
+            matched_cwd: str | None = _agy_pick_workspace(workspaces, cwd)
+            if query is not None:
+                match = match_session_id(query.lower(), sid_key) or match_title(
+                    query, title
+                )
+                if not match:
+                    continue
+                if match != "exact" and not usable:
+                    continue
+            else:
+                if (
+                    not usable
+                    or rec.get("is_subagent")
+                    or rec.get("archived")
+                    or sid_key in active_ids
+                ):
+                    continue
+                ws_hit = next(
+                    (
+                        ws
+                        for ws in workspaces
+                        if ws in {cwd, cwd_r} or resolve_path(ws) == cwd_r
+                    ),
+                    None,
+                )
+                if ws_hit is None:
+                    continue
+                matched_cwd = ws_hit
+            by_id[sid_key] = (
+                rank,
+                Candidate(
+                    agent="agy",
+                    session_id=sid,
+                    cwd=matched_cwd,
+                    mtime=file_mtime,
+                    title=title,
+                    path=str(primary),
+                    extra={
+                        "status": rec.get("status") or "",
+                        "fallback_db": fallback_db,
+                    },
+                    match=match,
+                ),
+            )
+    out = [cand for _, cand in by_id.values()]
+    if query is not None and not any(c.match == "exact" for c in out):
+        rec = meta_map.get(query.lower())
+        if rec is not None:
+            indexed_exact = rec.get("session_id") or query
+            out.append(
+                Candidate(
+                    agent="agy",
+                    session_id=indexed_exact,
+                    cwd=_agy_pick_workspace(
+                        list(rec.get("workspaces") or []), cwd
+                    ),
+                    mtime=0.0,
+                    title=rec.get("title") or None,
+                    path=str(
+                        roots[0]
+                        / "brain"
+                        / indexed_exact
+                        / ".system_generated"
+                        / "logs"
+                        / "transcript.jsonl"
+                    ),
+                    extra={
+                        "status": rec.get("status") or "",
+                        "fallback_db": "",
+                        "missing_files": True,
+                    },
+                    match="exact",
+                )
+            )
     return out
+
+
+def _agy_is_sqlite_db(path: Path) -> bool:
+    return "steps" in _sqlite_tables(path) and {
+        "idx",
+        "step_payload",
+        "task_details",
+        "render_info",
+    } <= _sqlite_columns(path, "steps")
+
+
+def _agy_load_full_overrides(
+    path: Path,
+    needed_steps: set[int],
+    needed_lines: set[int] | None = None,
+) -> tuple[dict[int, dict[str, Any]], dict[tuple[int, str], dict[str, Any]]]:
+    if not needed_steps or path.name == "transcript_full.jsonl":
+        return {}, {}
+    full_path = path.with_name("transcript_full.jsonl")
+    if not full_path.is_file():
+        return {}, {}
+    by_line: dict[int, dict[str, Any]] = {}
+    by_step: dict[tuple[int, str], dict[str, Any]] = {}
+    line_targets = set(needed_lines or set())
+    try:
+        with full_path.open(errors="replace") as fh:
+            for line_no, line in enumerate(fh):
+                line = line.strip()
+                if not line:
+                    continue
+                obj = parse_json_maybe(line)
+                if not isinstance(obj, dict):
+                    continue
+                step_idx = obj.get("step_index")
+                obj_kind = obj.get("type")
+                if not isinstance(step_idx, int) or step_idx not in needed_steps:
+                    continue
+                if line_no in line_targets:
+                    by_line[line_no] = obj
+                if isinstance(obj_kind, str) and (step_idx, obj_kind) not in by_step:
+                    by_step[(step_idx, obj_kind)] = obj
+    except OSError:
+        return by_line, by_step
+    return by_line, by_step
+
+
+def _agy_resolve_full_record(
+    line_no: int,
+    obj: dict[str, Any],
+    by_line: dict[int, dict[str, Any]],
+    by_step: dict[tuple[int, str], dict[str, Any]],
+) -> dict[str, Any]:
+    step_idx = obj.get("step_index")
+    kind = obj.get("type")
+    cand = by_line.get(line_no)
+    if (
+        cand is not None
+        and cand.get("step_index") == step_idx
+        and cand.get("type") == kind
+    ):
+        return cand
+    if isinstance(step_idx, int) and isinstance(kind, str):
+        cand = by_step.get((step_idx, kind))
+        if cand is not None:
+            return cand
+    return obj
+
+
+def _agy_iter_records(path: Path) -> list[dict[str, Any]]:
+    records: list[tuple[int, dict[str, Any]]] = []
+    needed_steps: set[int] = set()
+    needed_lines: set[int] = set()
+    with path.open(errors="replace") as fh:
+        for line_no, line in enumerate(fh):
+            line = line.strip()
+            if not line:
+                continue
+            obj = parse_json_maybe(line)
+            if not isinstance(obj, dict):
+                continue
+            kind = obj.get("type")
+            if not isinstance(kind, str):
+                continue
+            records.append((line_no, obj))
+            if (
+                kind in {"USER_INPUT", "PLANNER_RESPONSE", "CHECKPOINT"}
+                and _agy_record_is_truncated(obj)
+            ):
+                needed_steps.add(obj["step_index"])
+                needed_lines.add(line_no)
+
+    by_line, by_step = _agy_load_full_overrides(path, needed_steps, needed_lines)
+    if not by_line and not by_step:
+        return [obj for _, obj in records]
+    return [
+        _agy_resolve_full_record(line_no, obj, by_line, by_step)
+        if _agy_record_is_truncated(obj)
+        else obj
+        for line_no, obj in records
+    ]
+
+
+def _agy_jsonl_brief(path: Path, cand: Candidate) -> Brief:
+    turns: list[dict[str, Any]] = []
+    tools: Counter[str] = Counter()
+    files: Counter[str] = Counter()
+    skills: list[str] = []
+    todos: list[str] = []
+    ending_signals: list[str] = []
+    trailing_errors: list[str] = []
+    model: str | None = None
+    last_status: str | None = None
+    last_type: str | None = None
+    last_err: str | None = None
+    last_content = ""
+    latest_checkpoint: str | None = None
+    limit_snippets = (
+        "rate limit",
+        "usage limit",
+        "session limit",
+        "quota",
+        "context length",
+        "resource exhausted",
+    )
+    skip_tools = {
+        "run_command",
+        "search_web",
+        "grep_search",
+        "find_by_name",
+        "list_dir",
+        "glob",
+        "grep",
+        "bash",
+        "manage_task",
+        "manage_subagents",
+        "invoke_subagent",
+        "define_subagent",
+        "send_message",
+        "schedule",
+        "update_steps",
+        "ask_question",
+        "swarm",
+    }
+    file_keys = (
+        "Path",
+        "path",
+        "file_path",
+        "filePath",
+        "TargetFile",
+        "AbsolutePath",
+        "filename",
+    )
+
+    for obj in _agy_iter_records(path):
+        kind = obj["type"]
+        status = obj.get("status") if isinstance(obj.get("status"), str) else None
+        err_raw = obj.get("error")
+        err = (
+            str(err_raw).strip()
+            if err_raw is not None and str(err_raw).strip()
+            else None
+        )
+        raw_content = obj.get("content")
+        content_str = raw_content.strip() if isinstance(raw_content, str) else ""
+        last_type = kind
+        last_status = status
+        last_err = err
+        last_content = content_str
+
+        if kind == "USER_INPUT":
+            if not content_str:
+                continue
+            for m in re.finditer(
+                r"explicitly invoked the \(([^)]+)\) skill\b", raw_content
+            ):
+                if m.group(1).strip():
+                    skills.append(m.group(1).strip())
+            for m in re.finditer(
+                r"(?:^|\n)/([A-Za-z0-9][A-Za-z0-9_.-]*)\s+is a \[Slash Command\]:",
+                raw_content,
+            ):
+                if m.group(1).strip():
+                    skills.append(m.group(1).strip())
+            cleaned = _agy_clean_user_content(raw_content)
+            if cleaned:
+                turns.append({"role": "user", "text": cleaned})
+                trailing_errors.clear()
+                ending_signals.clear()
+
+        elif kind == "PLANNER_RESPONSE":
+            mval = obj.get("model")
+            if isinstance(mval, str) and mval.strip():
+                model = mval.strip()
+            turn_tools: list[str] = []
+            raw_calls = obj.get("tool_calls")
+            if isinstance(raw_calls, list):
+                for tc in raw_calls:
+                    if not isinstance(tc, dict):
+                        continue
+                    tname = tc.get("name")
+                    if not isinstance(tname, str) or not tname.strip():
+                        continue
+                    tname = tname.strip()
+                    turn_tools.append(tname)
+                    tools[tname] += 1
+                    args = tc.get("args")
+                    if isinstance(args, dict):
+                        if tname == "update_steps":
+                            raw_steps = _agy_decode_arg(args.get("steps"))
+                            if isinstance(raw_steps, list):
+                                latest = [
+                                    f"[{str(s.get('status') or '?').strip()}] {truncate(s['title'], 200)}"
+                                    for s in raw_steps
+                                    if isinstance(s, dict)
+                                    and isinstance(s.get("title"), str)
+                                    and s["title"].strip()
+                                ]
+                                if latest:
+                                    todos = latest
+                        keys = (
+                            ("file_path", "filePath", "TargetFile", "AbsolutePath")
+                            if tname in skip_tools
+                            else file_keys
+                        )
+                        for key in keys:
+                            val = _agy_decode_arg(args.get(key))
+                            if (
+                                isinstance(val, str)
+                                and val.strip()
+                                and len(val.strip()) < 512
+                                and "/.system_generated/steps/" not in val
+                            ):
+                                files[val.strip()] += 1
+                                break
+
+            is_limit = bool(content_str) and any(
+                s in content_str.lower() for s in limit_snippets
+            )
+            if status in {"CANCELED", "CANCELLED", "ERROR"}:
+                ending_signals.append(f"[{status}] {err or content_str or status}")
+            elif is_limit:
+                ending_signals.append(content_str)
+            elif content_str or turn_tools:
+                trailing_errors.clear()
+                ending_signals.clear()
+
+            if content_str or turn_tools:
+                turns.append(
+                    {"role": "assistant", "text": content_str, "tools": turn_tools}
+                )
+
+        elif kind == "CHECKPOINT":
+            if content_str:
+                latest_checkpoint = content_str
+
+        elif kind == "GENERIC":
+            if status in {"CANCELED", "CANCELLED"}:
+                detail = err or truncate(content_str or "step canceled", 200)
+                trailing_errors.append(f"[{status}] {detail}")
+            elif status == "ERROR" or err:
+                trailing_errors.append(
+                    err or truncate(content_str or "tool error", 200)
+                )
+
+        elif kind == "SYSTEM_MESSAGE":
+            if content_str and any(s in content_str.lower() for s in limit_snippets):
+                ending_signals.append(content_str)
+
+    if last_status == "RUNNING":
+        ending_signals.append(f"mid-step ({last_type or 'unknown'} still RUNNING)")
+    elif last_status in {"CANCELED", "CANCELLED"}:
+        if last_type != "PLANNER_RESPONSE" or not ending_signals:
+            detail = last_err or truncate(last_content or "canceled", 200)
+            ending_signals.append(f"[{last_status}] {detail}")
+    elif last_status == "ERROR":
+        if last_type != "PLANNER_RESPONSE" or not ending_signals:
+            detail = last_err or truncate(last_content or "error", 200)
+            ending_signals.append(f"error: {detail}")
+    elif trailing_errors and not ending_signals:
+        ending_signals.append(f"trailing tool error: {trailing_errors[-1]}")
+
+    if not (turns or tools or files or todos or latest_checkpoint):
+        raise SystemExit(
+            f"No recognizable Antigravity session content found in {path}"
+        )
+
+    preferred_cwd = cand.cwd or cand.extra.get("preferred_cwd")
+    inferred = (
+        _agy_infer_meta_from_jsonl_path(path, preferred_cwd=preferred_cwd)
+        if cand.extra.get("explicit_path")
+        else {}
+    )
+    sid = inferred.get("session_id") or (
+        _agy_infer_session_id(path)
+        if cand.extra.get("explicit_path")
+        else cand.session_id
+    )
+    return brief_from_turns(
+        agent="agy",
+        session_id=sid,
+        path=str(path),
+        cwd=cand.cwd or inferred.get("cwd"),
+        title=cand.title or inferred.get("title"),
+        model=model,
+        git_branch=None,
+        mtime_label=iso_mtime(path),
+        turns=turns,
+        files=files,
+        skills=skills,
+        tools=tools,
+        steps=todos,
+        checkpoint=latest_checkpoint,
+        ending_signals=ending_signals,
+    )
 
 
 def extract_agy(cand: Candidate) -> Brief:
     path = Path(cand.path or "")
     if not path.is_file():
-        raise SystemExit(f"Antigravity conversation db not found: {cand.path}")
+        raise SystemExit(f"Antigravity session file not found: {cand.path}")
+
+    if not _agy_is_sqlite_db(path):
+        sib_args = ["--jsonl", str(path)]
+        preferred_cwd = cand.cwd or cand.extra.get("preferred_cwd")
+        if preferred_cwd:
+            sib_args = ["--cwd", preferred_cwd, *sib_args]
+        text = run_sibling_extractor("agy", sib_args)
+        if text:
+            return _brief_from_preformatted(text, agent="agy", cand=cand)
+        try:
+            return _agy_jsonl_brief(path, cand)
+        except SystemExit:
+            fallback_db = cand.extra.get("fallback_db")
+            if fallback_db and Path(fallback_db).is_file():
+                path = Path(fallback_db)
+            else:
+                raise
 
     conn = open_sqlite_ro(path)
     try:
-        # Recover cwd from metadata blob if possible.
         cwd = cand.cwd
+        preferred_cwd = cand.cwd or cand.extra.get("preferred_cwd")
         try:
             blob_row = conn.execute(
                 "SELECT data FROM trajectory_metadata_blob WHERE id = 'main' LIMIT 1"
             ).fetchone()
-            if blob_row and blob_row[0]:
-                text_bits = re.findall(rb"file://([^\x00-\x1f]{3,500})", blob_row[0])
-                for bit in text_bits:
-                    try:
-                        decoded = bit.decode("utf-8", errors="ignore")
-                        if decoded.startswith("/"):
-                            cwd = decoded
-                            break
-                    except Exception:
-                        pass
+            if blob_row and blob_row[0] and not cwd:
+                blob_workspaces = _agy_extract_protobuf_file_uris(
+                    _agy_as_bytes(blob_row[0])
+                )
+                cwd = _agy_pick_workspace(blob_workspaces, preferred_cwd)
         except sqlite3.Error:
             pass
 
@@ -1802,7 +2794,8 @@ def extract_agy(cand: Candidate) -> Brief:
         except sqlite3.Error:
             rows = []
         for row in rows:
-            for blob in row[1:]:
+            for cell in row[1:]:
+                blob = _agy_as_bytes(cell)
                 if not blob:
                     continue
                 for match in re.findall(rb"[\x20-\x7e]{12,}", blob):
@@ -1817,7 +2810,6 @@ def extract_agy(cand: Candidate) -> Brief:
     finally:
         conn.close()
 
-    # Dedup preserving order, keep last meaningful chunks as turns.
     seen: set[str] = set()
     uniq: list[str] = []
     for s in printable:
@@ -1827,15 +2819,18 @@ def extract_agy(cand: Candidate) -> Brief:
         uniq.append(s)
 
     turns: list[dict[str, Any]] = []
-    # Heuristic: longer human-looking strings first as user-ish, later as assistant
     interesting = [s for s in uniq if len(s) > 40 and " " in s][-12:]
+    if not interesting:
+        raise SystemExit(
+            f"No recognizable Antigravity session content found in {path}"
+        )
     for i, s in enumerate(interesting):
         role = "user" if i == 0 else "assistant"
         turns.append({"role": role, "text": s})
 
     notes = [
-        "Antigravity/agy stores trajectories as protobuf blobs; "
-        "this brief is best-effort string extraction, not a full transcript."
+        "No JSONL transcript was found for this session; fell back to best-effort "
+        "string extraction from the protobuf SQLite database."
     ]
     return brief_from_turns(
         agent="agy",
@@ -1854,17 +2849,24 @@ def extract_agy(cand: Candidate) -> Brief:
     )
 
 
+def _identify_agy_path(path: Path) -> bool:
+    if _agy_is_sqlite_db(path):
+        return True
+    return any(
+        r.get("type") in ("USER_INPUT", "PLANNER_RESPONSE", "CHECKPOINT")
+        and "step_index" in r
+        for r in _json_records(path)
+    )
+
+
 register(
     Adapter(
         name="agy",
-        identify=lambda p: "steps" in _sqlite_tables(p) and {"idx", "step_payload", "task_details", "render_info"} <= _sqlite_columns(p, "steps"),
+        identify=_identify_agy_path,
         aliases=("antigravity", "antigravity-cli", "jetski"),
         discover=discover_agy,
         extract=extract_agy,
-        roots=(
-            "~/.gemini/antigravity-cli/conversations",
-            "~/.gemini/antigravity-cli/cache/last_conversations.json",
-        ),
+        roots=lambda: tuple(str(r) for r in agy_app_data_dirs()),
     )
 )
 
@@ -1924,15 +2926,18 @@ def stamp_harness(text: str, harness: str) -> str:
     lines = text.splitlines()
     out: list[str] = []
     known = set(agent_aliases()) | set(ADAPTERS)
+    in_header = True
     for i, line in enumerate(lines):
-        if i < 30 and line.startswith("agent:"):
+        if in_header and (not line.strip() or line.startswith("## ")):
+            in_header = False
+        if in_header and i < 30 and line.startswith("agent:"):
             val = line.split(":", 1)[1].strip()
             if val.lower() == harness.lower() or val.lower() in known:
                 # Drop — single canonical harness line is inserted below.
                 continue
             out.append(f"session_agent: {val}")
             continue
-        if i < 30 and line.startswith("session_agent:"):
+        if in_header and i < 30 and line.startswith("session_agent:"):
             out.append(line)
             continue
         out.append(line)
@@ -2813,7 +3818,13 @@ def pick_candidate(
     return winner, notes
 
 
-def extract_path_with_adapter(adapter: Adapter, path: Path, *, identified: bool = False) -> Brief:
+def extract_path_with_adapter(
+    adapter: Adapter,
+    path: Path,
+    *,
+    identified: bool = False,
+    preferred_cwd: str | None = None,
+) -> Brief:
     if not identified and not adapter.identify(path) and not (
         adapter.identify_explicit(path)
         and not any(other.identify(path) for other in ADAPTERS.values() if other is not adapter)
@@ -2821,6 +3832,8 @@ def extract_path_with_adapter(adapter: Adapter, path: Path, *, identified: bool 
         raise SystemExit(f"Could not identify {path} as {adapter.name} content.")
     try:
         cand = adapter.candidate_from_path(path)
+        if preferred_cwd:
+            cand.extra["preferred_cwd"] = preferred_cwd
         brief = adapter.extract(cand)
     except (sqlite3.DatabaseError, UnicodeDecodeError, OSError) as exc:
         raise SystemExit(f"Could not parse {path} as {adapter.name} content: {exc}") from None
@@ -2832,11 +3845,20 @@ def _require_identified_content(adapter: Adapter, path: Path, brief: Brief) -> N
     raw = brief.extras.get("__raw__")
     if raw:
         has_messages = any(
-            section in {"## Opening goal", "## Recent turns"}
+            section in {
+                "## Opening goal",
+                "## Recent turns",
+                "## Latest compaction checkpoint",
+            }
             for section in raw.splitlines()
         )
     else:
-        has_messages = bool(brief.opening_users or brief.recent_turns or brief.ending)
+        has_messages = bool(
+            brief.opening_users
+            or brief.recent_turns
+            or brief.ending
+            or brief.checkpoint
+        )
     if not has_messages:
         raise SystemExit(
             f"Could not identify {path} as a {adapter.name} session "
@@ -2844,7 +3866,12 @@ def _require_identified_content(adapter: Adapter, path: Path, brief: Brief) -> N
         )
 
 
-def extract_path_generic(path: Path, agent_label: str = "unknown") -> Brief:
+def extract_path_generic(
+    path: Path,
+    agent_label: str = "unknown",
+    *,
+    preferred_cwd: str | None = None,
+) -> Brief:
     _json_values.cache_clear()
     _sqlite_tables.cache_clear()
     try:
@@ -2853,14 +3880,18 @@ def extract_path_generic(path: Path, agent_label: str = "unknown") -> Brief:
             if not key:
                 known = ", ".join(sorted(ADAPTERS))
                 raise SystemExit(f"Unknown agent {agent_label!r} for path {path}. Known: {known}")
-            return extract_path_with_adapter(ADAPTERS[key], path)
+            return extract_path_with_adapter(
+                ADAPTERS[key], path, preferred_cwd=preferred_cwd
+            )
         matches = [adapter for adapter in ADAPTERS.values() if adapter.identify(path)]
         if len(matches) > 1:
             names = ", ".join(adapter.name for adapter in matches)
             raise SystemExit(f"Ambiguous transcript format for {path}: {names}; pass --agent to select a parser.")
         if not matches:
             raise SystemExit(f"Could not identify {path} as a supported transcript format; pass --agent to select a parser.")
-        return extract_path_with_adapter(matches[0], path, identified=True)
+        return extract_path_with_adapter(
+            matches[0], path, identified=True, preferred_cwd=preferred_cwd
+        )
     except UnsafeSnapshotError as exc:
         raise SystemExit(f"Could not safely read {path}: {exc}") from None
     except (TypeError, AttributeError, ValueError) as exc:
@@ -2879,7 +3910,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--cwd",
-        default=str(Path.cwd()),
+        default=None,
         help="Workspace cwd used to find sessions (default: process cwd)",
     )
     parser.add_argument(
@@ -2920,12 +3951,19 @@ def main(argv: list[str] | None = None) -> int:
             # allow multi-word title search joined
             session_id = f"{session_id} {token}"
 
+    if session_id is not None and not session_id.strip():
+        raise SystemExit("Session id cannot be blank")
+
+    effective_cwd = args.cwd if args.cwd is not None else str(Path.cwd())
+
     if args.path:
         path = Path(args.path).expanduser()
         if not path.exists():
             raise SystemExit(f"Path not found: {path}")
         label = agent_filter or "unknown"
-        brief = extract_path_generic(path, agent_label=label)
+        brief = extract_path_generic(
+            path, agent_label=label, preferred_cwd=args.cwd
+        )
         raw = brief.extras.pop("__raw__", None)
         if raw:
             sys.stdout.write(raw)
@@ -2935,29 +3973,35 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.write(render_brief(brief))
         return 0
 
-    candidates = discover_all(args.cwd, session_id, agent_filter)
+    candidates = discover_all(effective_cwd, session_id, agent_filter)
+    canonical_filter = (
+        agent_aliases().get(agent_filter.lower(), agent_filter)
+        if agent_filter
+        else None
+    )
     if args.list:
-        sys.stdout.write(format_list(candidates))
-        if not candidates:
+        listed_candidates = [
+            c for c in candidates if not c.extra.get("missing_files")
+        ]
+        sys.stdout.write(format_list(listed_candidates))
+        if not listed_candidates:
             roots = []
             for a in ADAPTERS.values():
-                if agent_filter and a.name != agent_filter:
+                if canonical_filter and a.name != canonical_filter:
                     continue
                 roots.extend(a.roots)
             sys.stdout.write(
                 "Probed: " + ", ".join(roots) + "\n"
             )
-        return 0 if candidates else 1
+        return 0 if listed_candidates else 1
 
     if not candidates:
         roots: list[str] = []
         for a in ADAPTERS.values():
-            if agent_filter and a.name != (
-                agent_aliases().get(agent_filter, agent_filter)
-            ):
+            if canonical_filter and a.name != canonical_filter:
                 continue
             roots.extend(a.roots)
-        msg = f"No sessions found for cwd {args.cwd!r}"
+        msg = f"No sessions found for cwd {effective_cwd!r}"
         if agent_filter:
             msg += f" agent={agent_filter}"
         if session_id:

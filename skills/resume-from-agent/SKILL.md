@@ -20,7 +20,7 @@ Supported stores (when present on disk):
 | goose | | `~/.local/share/goose/sessions` |
 | cursor | cursor-agent | `~/.cursor/projects/.../agent-transcripts` |
 | gemini | gemini-cli | `~/.gemini/tmp/.../chats` |
-| agy | antigravity, jetski | `~/.gemini/antigravity-cli` (best-effort) |
+| agy | antigravity, antigravity-cli, jetski | `~/.gemini/antigravity-cli/brain/.../transcript.jsonl` |
 | claude | claude-code | `~/.claude/projects` |
 | pi | | `~/.pi/agent/sessions` |
 | codex | | `~/.codex/sessions` |
@@ -104,4 +104,4 @@ Act on the next action immediately. You are resuming, not reporting.
 - Carry forward the session's goal, constraints, and in-flight approach unless the live tree shows they are stale.
 - Re-invoke any skill the session was mid-way through, when that skill still applies.
 - Skip re-asking for the original goal. Ask only when the brief and the tree genuinely conflict and a wrong guess would be destructive.
-- Antigravity/`agy` briefs are lossy (protobuf blobs). Treat them as weak hints; prefer a fuller brief from another agent when both match.
+- When an Antigravity/`agy` brief notes the protobuf DB fallback (no JSONL transcript found), treat extracted text as lossy hints; prefer a fuller brief from another agent when both match.
